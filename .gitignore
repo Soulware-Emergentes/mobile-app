@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+.kotlin
+# Each developer's own build settings; .env.example is the committed template.
+.env
