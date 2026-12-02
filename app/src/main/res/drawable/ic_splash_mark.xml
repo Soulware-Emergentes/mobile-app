@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- sgt's mark centred in the 108 dp canvas the system splash and adaptive icons draw on, inside
+     their 72 dp safe zone. The same paths as ic_sgt_mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="27"
+        android:translateY="27"
+        android:scaleX="1.04"
+        android:scaleY="1.04">
+        <group android:translateX="-2" android:translateY="-6.8">
+            <path
+                android:fillColor="#0E6E66"
+                android:strokeColor="#0E6E66"
+                android:strokeWidth="1.75"
+                android:strokeLineJoin="round"
+                android:pathData="M3.5,31.5L28,22.17L52.5,36.17L26.83,53.67L3.5,31.5Z" />
+            <path
+                android:strokeColor="#D9E3E7"
+                android:strokeWidth="1.45833"
+                android:strokeLineCap="round"
+                android:pathData="M11.2,38.79L36.11,26.78" />
+            <path
+                android:strokeColor="#D9E3E7"
+                android:strokeWidth="1.45833"
+                android:strokeLineCap="round"
+                android:pathData="M18.9,46.14L44.16,31.38" />
+            <path
+                android:fillColor="#629A2A"
+                android:strokeColor="#0E6E66"
+                android:strokeWidth="1.16667"
+                android:strokeLineJoin="round"
+                android:pathData="M33.83,36.17C31.5,32.67 25.67,28 25.67,19.83C25.67,15.17 29.75,11.67 33.83,11.67C37.92,11.67 42,15.17 42,19.83C42,28 36.17,32.67 33.83,36.17Z" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M33.83,19.83m-3.21,0a3.21,3.21 0,1 1,6.42 0a3.21,3.21 0,1 1,-6.42 0" />
+        </group>
+    </group>
+</vector>
