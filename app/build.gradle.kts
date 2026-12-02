@@ -18,13 +18,13 @@ val mapTilesUrl: String = setting("SGT_MAP_TILES_URL")
 val authScheme: String = setting("SGT_AUTH_SCHEME")
 
 android {
-    namespace = "com.soulware.sgt"
+    namespace = "lat.soulware.sgt"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.soulware.sgt"
+        applicationId = "lat.soulware.sgt"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
