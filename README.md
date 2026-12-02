@@ -32,7 +32,7 @@ datos. La app no se conecta a la base de datos: todo pasa por el BFF.
 
 | Variable | Qué es |
 | --- | --- |
-| `SGT_BFF_URL` | El BFF de sgt. En dev, `https://sgt-bff-dev.onrender.com`. |
+| `SGT_BFF_URL` | El BFF de sgt. En dev, `https://app.sgt.soulware.lat`. |
 | `SGT_MAP_TILES_URL` | Las teselas del mapa base (OpenStreetMap). |
 | `SGT_AUTH_SCHEME` | El esquema de los deeplinks, `lat.soulware.sgt`. Debe coincidir con el cliente registrado en staff. |
 
