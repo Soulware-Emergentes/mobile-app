@@ -1,0 +1,42 @@
+package com.soulware.sgt.plots.application
+
+import com.soulware.sgt.beneficiaries.domain.model.LegalDocument
+import com.soulware.sgt.beneficiaries.domain.ports.BeneficiaryRegistry
+import com.soulware.sgt.plots.domain.model.BoundingBox
+import com.soulware.sgt.plots.domain.model.PlotsInView
+import com.soulware.sgt.plots.domain.model.RegisteredPlot
+import com.soulware.sgt.plots.domain.ports.PlotRegistry
+import com.soulware.sgt.shared.domain.Outcome
+
+/**
+ * Finds registered plots to look at, never to change: by the map's view, by id, or by their owner's
+ * document, with the owner named as the beneficiary registry names them.
+ */
+class PlotLookup(
+    private val registry: PlotRegistry,
+    private val beneficiaries: BeneficiaryRegistry,
+) {
+    suspend fun inView(box: BoundingBox): Outcome<PlotsInView> = registry.within(box)
+
+    suspend fun details(id: String): Outcome<PlotDetails> = when (val plot = registry.byId(id)) {
+        is Outcome.Failure -> plot
+        is Outcome.Success -> Outcome.Success(detailsOf(plot.value))
+    }
+
+    /** @return the plot `document`'s holder owns, null when they own none */
+    suspend fun ofOwner(document: LegalDocument): Outcome<PlotDetails?> = when (val plot = registry.ofOwner(document)) {
+        is Outcome.Failure -> plot
+        is Outcome.Success -> Outcome.Success(plot.value?.let { detailsOf(it) })
+    }
+
+    private suspend fun detailsOf(plot: RegisteredPlot): PlotDetails {
+        // The owner's name is a courtesy: without the registry, the plot still shows.
+        val ownerName = plot.owner?.let { owner ->
+            (beneficiaries.holderOf(owner) as? Outcome.Success)?.value?.fullName
+        }
+        return PlotDetails(plot, ownerName)
+    }
+}
+
+/** A registered plot, and its owner's name when the registry could give it. */
+data class PlotDetails(val plot: RegisteredPlot, val ownerName: String?)
