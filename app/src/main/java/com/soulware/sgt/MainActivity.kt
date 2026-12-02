@@ -1,47 +1,42 @@
 package com.soulware.sgt
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.soulware.sgt.ui.theme.SGTTheme
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.soulware.sgt.shared.presentation.theme.SgtTheme
+import com.soulware.sgt.shell.presentation.SgtNavHost
 
+/**
+ * The app's one activity. Besides drawing the screens, it receives the deep links staff sends the
+ * person back on after signing in or out, and hands them to the sign-in.
+ */
 class MainActivity : ComponentActivity() {
+
+    private val container get() = (application as SgtApplication).container
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) deliver(intent)
         setContent {
-            SGTTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            SgtTheme {
+                SgtNavHost()
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        deliver(intent)
+    }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SGTTheme {
-        Greeting("Android")
+    private fun deliver(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            container.authRedirects.deliver(intent.dataString)
+        }
     }
 }
