@@ -1,3 +1,195 @@
 <resources>
     <string name="app_name">SGT</string>
+    <string name="brand_name">SGT</string>
+    <string name="brand_tagline">Land Management System</string>
+    <string name="brand_mark_description">SGT logo</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_close">Close</string>
+    <string name="hectares">%1$s ha</string>
+    <string name="square_metres">%1$s m²</string>
+    <string name="zone_label">Zone %1$s</string>
+
+    <!-- Splash -->
+    <string name="splash_preparing">Loading SGT…</string>
+    <string name="splash_offline">Check your internet connection and tap Try again.</string>
+
+    <!-- Sign in -->
+    <string name="sign_in_title">Field work</string>
+    <string name="sign_in_intro">Register plots and find them on the map.</string>
+    <string name="sign_in_access_title">Sign in</string>
+    <string name="sign_in_subtitle">Use your organization account.</string>
+    <string name="sign_in_action">Sign in</string>
+    <string name="sign_in_opening">Opening…</string>
+    <string name="sign_in_completing">Signing in…</string>
+    <string name="sign_in_not_field_agent_title">Your account has no access</string>
+    <string name="sign_in_not_field_agent">Access is limited to field agents. Contact your administrator.</string>
+    <string name="sign_in_offline_title">No connection</string>
+    <string name="sign_in_offline">Check your internet connection and try again.</string>
+    <string name="sign_in_failed_title">We couldn\'t sign you in</string>
+    <string name="sign_in_failed">Try signing in again.</string>
+    <string name="sign_in_cancelled">The page closed before you finished. You can try again.</string>
+    <string name="sign_in_session_ended">Your session has ended. Sign in again to continue.</string>
+    <string name="sign_in_signed_out">You have signed out.</string>
+    <string name="sign_in_sign_out_unconfirmed">You signed out of the app. Your organization session may still be open in the browser.</string>
+    <string name="sign_in_no_browser">Install or enable a browser to sign in.</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello, %1$s</string>
+    <string name="home_register_title">Register plot</string>
+    <string name="home_register_description">Validate the beneficiary\'s document and attach the survey.</string>
+    <string name="home_browse_map">Browse plots</string>
+    <string name="home_guide_title">Registration in 4 steps</string>
+    <string name="home_guide_beneficiary">Validate the beneficiary\'s document</string>
+    <string name="home_guide_file">Attach the survey as TXT or CSV</string>
+    <string name="home_guide_map">Check the location and possible overlaps</string>
+    <string name="home_guide_confirm">Confirm the details and register the plot</string>
+    <string name="home_recent_title">Plots from this session</string>
+    <string name="home_recent_meta">%1$s · %2$s</string>
+    <string name="home_recent_district">Ubigeo %1$s</string>
+    <string name="home_recent_open_map">View plot on the map</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_map">Map</string>
+    <string name="account_menu">My account</string>
+    <string name="account_sign_out">Sign out</string>
+
+    <!-- Plot registration wizard -->
+    <string name="wizard_title">New plot</string>
+    <string name="wizard_step">Step %1$d of %2$d</string>
+    <string name="discard_title">Leave registration?</string>
+    <string name="discard_text">If you leave, the details entered for this registration will be lost.</string>
+    <string name="discard_confirm">Discard</string>
+    <string name="discard_keep">Keep editing</string>
+
+    <!-- Step 1: beneficiary -->
+    <string name="beneficiary_title">Plot beneficiary</string>
+    <string name="beneficiary_subtitle">Enter the holder\'s document and tap Validate document.</string>
+    <string name="document_type_label">Document type</string>
+    <string name="document_type_dni">DNI</string>
+    <string name="document_type_foreigner">Foreigner ID card</string>
+    <string name="document_type_passport">Passport</string>
+    <string name="document_number_label">Document number</string>
+    <string name="document_number_hint_dni">8 digits</string>
+    <string name="document_number_hint_other">Enter the number</string>
+    <string name="document_format_dni">A DNI has 8 digits.</string>
+    <string name="document_format_foreigner">A foreigner ID card has 9 to 12 letters or digits.</string>
+    <string name="document_format_passport">A passport has 6 to 12 letters or digits.</string>
+    <string name="validate_action">Validate document</string>
+    <string name="validate_again">Validate again</string>
+    <string name="validating">Validating document…</string>
+    <string name="beneficiary_found_title">Beneficiary verified</string>
+    <string name="beneficiary_found_text">%1$s · %2$s %3$s</string>
+    <string name="beneficiary_change">Change document</string>
+    <string name="beneficiary_not_found_title">Beneficiary not found</string>
+    <string name="beneficiary_not_found_text">Check the document number and validate it again.</string>
+    <string name="beneficiary_already_registered_title">Already has a registered plot</string>
+    <string name="beneficiary_already_registered_text">Each beneficiary can have one plot. Check that you entered the right document.</string>
+    <string name="beneficiary_plot_check_failed">We couldn\'t check whether the beneficiary has a plot. Try again.</string>
+    <string name="beneficiary_offline_title">We couldn\'t validate the document</string>
+    <string name="beneficiary_offline_text">Check your internet connection and validate the document again.</string>
+    <string name="beneficiary_not_allowed_text">Your account has no access to the beneficiary registry. Contact your administrator.</string>
+    <string name="beneficiary_failed_text">We couldn\'t reach the beneficiary registry. Try again in a few moments.</string>
+    <string name="beneficiary_reauthorize">Confirm access</string>
+    <string name="beneficiary_reauthorizing">Confirming access…</string>
+    <string name="beneficiary_reauthorize_text">Confirm your account to keep using the beneficiary registry.</string>
+    <string name="beneficiary_reauthorize_failed">We couldn\'t confirm your access to the beneficiary registry. Try again.</string>
+
+    <!-- Step 2: total station file -->
+    <string name="survey_title">Survey file</string>
+    <string name="survey_subtitle">Attach the file exported by the total station.</string>
+    <string name="survey_pick_hint">TXT or CSV up to 20 MB.</string>
+    <string name="survey_pick_action">Choose file</string>
+    <string name="survey_change_action">Change file</string>
+    <string name="survey_info">Use UTM coordinates in zone %1$s.</string>
+    <string name="survey_reading">Reading the file…</string>
+    <string name="survey_ready_title">Check the survey</string>
+    <string name="survey_ready_subtitle">Check the area and vertices before viewing the map.</string>
+    <string name="survey_error_title">Check the file</string>
+    <string name="survey_too_large">Choose a file of up to 20 MB.</string>
+    <string name="survey_no_points">The file has no readable coordinates. Choose the total station\'s export.</string>
+    <plurals name="survey_too_few">
+        <item quantity="one">The file has one readable point. The survey needs at least three.</item>
+        <item quantity="other">The file has %1$d readable points. The survey needs at least three.</item>
+    </plurals>
+    <string name="survey_unreadable">We couldn\'t open the file. Choose another TXT or CSV.</string>
+    <string name="survey_area">Calculated area</string>
+    <string name="survey_vertices">Vertices</string>
+    <string name="survey_zone">UTM zone</string>
+    <string name="survey_vertex_list">Perimeter vertices</string>
+    <string name="survey_vertex_show">Show all %1$d</string>
+    <string name="survey_vertex_hide">Hide</string>
+    <string name="survey_vertex_row">V%1$d</string>
+    <string name="survey_vertex_coordinates">E %1$s · N %2$s</string>
+
+    <!-- Step 3: map review -->
+    <string name="map_review_title">Check the plot on the map</string>
+    <string name="map_review_subtitle">Check the plot\'s location and outline.</string>
+    <string name="map_checking">Checking nearby plots…</string>
+    <string name="map_clear_text">No overlaps found with nearby plots.</string>
+    <string name="map_crossing_title">Possible overlap with registered plots</string>
+    <plurals name="map_crossing_text">
+        <item quantity="one">Check the plot highlighted in red. You can continue to review the details.</item>
+        <item quantity="other">Check the %1$d plots highlighted in red. You can continue to review the details.</item>
+    </plurals>
+    <string name="map_refused_title">Overlapping plot</string>
+    <plurals name="map_refused_text">
+        <item quantity="one">The survey overlaps a registered plot. Go back to the file step and attach another survey.</item>
+        <item quantity="other">The survey overlaps %1$d registered plots. Go back to the file step and attach another survey.</item>
+    </plurals>
+    <string name="map_check_failed">We couldn\'t check nearby plots. They will be checked when you register.</string>
+    <string name="legend_draft">Survey</string>
+    <string name="legend_registered">Registered plots</string>
+    <string name="legend_crossing">Possible overlap</string>
+    <string name="legend_crossing_confirmed">Confirmed overlap</string>
+    <string name="map_recenter">Center on the plot</string>
+
+    <!-- Step 4: review and register -->
+    <string name="review_title">Review the registration</string>
+    <string name="review_subtitle">Check the beneficiary and the survey details before registering.</string>
+    <string name="review_beneficiary">Beneficiary</string>
+    <string name="review_document">Document</string>
+    <string name="review_file">File</string>
+    <string name="review_area">Area</string>
+    <string name="review_vertices">Vertices</string>
+    <string name="review_zone">UTM zone</string>
+    <string name="review_crossing_notice">There is a possible overlap. It will be checked when you register.</string>
+    <string name="register_action">Register plot</string>
+    <string name="register_failed_offline">Check your internet connection and tap Register plot again.</string>
+    <string name="register_failed_rejected">Check the file\'s coordinates and the beneficiary\'s details before trying to register again.</string>
+    <string name="register_failed_not_allowed">Your account can\'t register plots. Contact your administrator.</string>
+    <string name="register_failed_generic">Try registering the plot again from this screen.</string>
+    <string name="register_failed_title">Registration not confirmed</string>
+    <string name="sending_title">Registering the plot…</string>
+    <string name="sending_text">Stay on this screen until the registration is confirmed.</string>
+    <string name="registered_title">Plot registered</string>
+    <string name="registered_text">You can now find this plot on the map.</string>
+    <string name="registered_ubigeo">Ubigeo</string>
+    <string name="registered_date">Registration date</string>
+    <string name="action_finish_registration">Finish</string>
+    <string name="action_register_another">Register another plot</string>
+
+    <!-- Plots map -->
+    <string name="plots_map_title">Registered plots</string>
+    <string name="plots_map_create">Create plot</string>
+    <string name="plots_map_zoom_in">Zoom in</string>
+    <string name="plots_map_zoom_out">Zoom out</string>
+    <string name="plots_map_truncated">Zoom in to see more plots in this area.</string>
+    <string name="plots_map_load_failed">We couldn\'t load the plots. Move the map to try again.</string>
+    <string name="plots_map_loading">Loading plots…</string>
+    <string name="search_label">Beneficiary\'s document</string>
+    <string name="search_action">Find plot</string>
+    <string name="search_not_found">No plot is registered to that document.</string>
+    <string name="search_failed">We couldn\'t search for the plot. Try again.</string>
+    <string name="plot_detail_title">Plot details</string>
+    <string name="plot_detail_close">Close plot details</string>
+    <string name="plot_owner">Beneficiary</string>
+    <string name="plot_owner_unknown">Name not available</string>
+    <string name="plot_area">Area</string>
+    <string name="plot_ubigeo">Ubigeo</string>
+    <string name="plot_zone">UTM zone</string>
+    <string name="plot_registered_at">Registration date</string>
+    <string name="plot_detail_failed">We couldn\'t open the details. Select the plot again.</string>
 </resources>
