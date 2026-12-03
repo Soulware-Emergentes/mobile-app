@@ -27,8 +27,8 @@ import kotlinx.serialization.json.contentOrNull
 import retrofit2.HttpException
 import java.io.IOException
 
-/** sgt's register of plots, reached through the BFF. */
-class BffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
+/** SGT's register of plots, called with a Staff token for SGT. */
+class StaffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
 
     override suspend fun register(plot: NewPlot): RegistrationResult = try {
         RegistrationResult.Registered(toPlot(api.register(toRequest(plot))))
@@ -38,12 +38,13 @@ class BffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
         RegistrationResult.Failed(FailureReason.Offline)
     } catch (refused: HttpException) {
         val envelope = refused.envelope()
-        if (envelope?.code == OVERLAPPING_PLOT) {
-            val overlapped = (envelope.details?.get(OVERLAPPING_PLOTS) as? JsonArray).orEmpty()
-                .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-            RegistrationResult.Overlapping(overlapped)
-        } else {
-            RegistrationResult.Failed(refused.reason(envelope))
+        when (envelope?.code) {
+            OVERLAPPING_PLOT -> {
+                val overlapped = (envelope.details?.get(OVERLAPPING_PLOTS) as? JsonArray).orEmpty()
+                    .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                RegistrationResult.Overlapping(overlapped)
+            }
+            else -> RegistrationResult.Failed(refused.reason(envelope))
         }
     } catch (_: SerializationException) {
         RegistrationResult.Failed(FailureReason.Unexpected)
@@ -53,8 +54,14 @@ class BffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
 
     override suspend fun ofOwner(document: LegalDocument): Outcome<RegisteredPlot?> =
         remoteCall(
-            // sgt answers 404 when the holder owns no plot, which is an answer and no failure.
-            onRefused = { refused -> if (refused.code() == 404) Outcome.Success(null) else null },
+            onRefused = { refused ->
+                val envelope = refused.envelope()
+                if (refused.code() == 404 && envelope?.code == BENEFICIARY_HAS_NO_PLOT) {
+                    Outcome.Success(null)
+                } else {
+                    Outcome.Failure(refused.reason(envelope))
+                }
+            },
         ) { toPlot(api.ofOwner(document.type.name, document.number)) }
 
     override suspend fun within(box: BoundingBox): Outcome<PlotsInView> =
@@ -98,5 +105,6 @@ class BffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
         /** What sgt answers a plot it refuses for overlapping registered ones with. */
         const val OVERLAPPING_PLOT = "error.plots.overlapping-plot"
         const val OVERLAPPING_PLOTS = "overlappingPlots"
+        const val BENEFICIARY_HAS_NO_PLOT = "error.plots.beneficiary-holds-no-plot"
     }
 }

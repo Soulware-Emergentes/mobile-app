@@ -5,18 +5,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- The browsers that can open staff's sign-in page in a Custom Tab, visible from Android 11. -->
-    <queries>
-        <intent>
-            <action android:name="android.support.customtabs.action.CustomTabsService" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="https" />
-        </intent>
-    </queries>
-
     <application
         android:name=".SgtApplication"
         android:allowBackup="true"
@@ -28,12 +16,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.SGT.Starting">
-        <!-- singleTask: the deep link staff sends back reaches the running activity, not a new one. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.SGT.Starting"
             android:windowSoftInputMode="adjustResize"
@@ -44,19 +30,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- The deep links staff sends the person back on: <scheme>://callback after signing in,
-                 <scheme>://signed-out after signing out, <scheme>://home from staff's hub. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="${authScheme}" />
-                <data android:host="callback" />
-                <data android:host="signed-out" />
-                <data android:host="home" />
-            </intent-filter>
         </activity>
     </application>
 

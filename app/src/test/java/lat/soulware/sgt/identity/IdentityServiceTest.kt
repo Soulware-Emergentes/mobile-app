@@ -2,41 +2,30 @@ package lat.soulware.sgt.identity
 
 import lat.soulware.sgt.identity.application.IdentityService
 import lat.soulware.sgt.identity.domain.model.FieldAgent
-import lat.soulware.sgt.identity.domain.model.SignInFailure
-import lat.soulware.sgt.identity.domain.model.SignInStep
 import lat.soulware.sgt.identity.domain.ports.IdentityProvider
-import lat.soulware.sgt.identity.presentation.AuthRedirects
 import lat.soulware.sgt.shared.domain.FailureReason
 import lat.soulware.sgt.shared.domain.Outcome
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IdentityServiceTest {
-
     private fun agent(vararg roles: String) = FieldAgent("id", "María Cortés", "mcortes", roles.toSet(), 3600)
 
-    private class FakeProvider(var me: Outcome<FieldAgent>, var afterAnswer: SignInStep = SignInStep.SignedIn) : IdentityProvider {
+    private class FakeProvider(private val me: Outcome<FieldAgent>) : IdentityProvider {
         var signedOut = false
-        override suspend fun startSignIn(): SignInStep = SignInStep.OpenInBrowser("https://staff/authorize")
-        override suspend fun continueSignIn(callbackQuery: String) = afterAnswer
         override suspend fun currentAgent() = me
-        override suspend fun signOut(): String? {
+        override suspend fun clearSession() {
             signedOut = true
-            return "https://staff/logout"
         }
     }
 
     @Test
-    fun `signs a field agent in and remembers who they are`() = runTest {
+    fun `resolves a signed-in field agent`() = runTest {
         val service = IdentityService(FakeProvider(Outcome.Success(agent("field-agent"))))
-
-        val step = service.continueSignIn("code=x&state=y")
-
-        assertEquals(SignInStep.SignedIn, step)
+        assertEquals(Outcome.Success(agent("field-agent")), service.resolveAgent())
         assertEquals("María", service.agent.value?.firstName)
     }
 
@@ -44,37 +33,25 @@ class IdentityServiceTest {
     fun `turns away someone who is no field agent, ending their session`() = runTest {
         val provider = FakeProvider(Outcome.Success(agent("general-management-assistant")))
         val service = IdentityService(provider)
-
-        val step = service.continueSignIn("code=x&state=y")
-
-        assertEquals(SignInStep.Failed(SignInFailure.NOT_A_FIELD_AGENT), step)
+        assertEquals(Outcome.Failure(FailureReason.NotAllowed), service.resolveAgent())
         assertTrue(provider.signedOut)
         assertNull(service.agent.value)
     }
 
     @Test
-    fun `goes on to the next page in staff while the sign-in is not over`() = runTest {
-        val service = IdentityService(FakeProvider(Outcome.Failure(FailureReason.SessionEnded), SignInStep.OpenInBrowser("https://staff/silent")))
-
-        assertEquals(SignInStep.OpenInBrowser("https://staff/silent"), service.continueSignIn("code=x&state=y"))
+    fun `clears the local user and the stored session at sign out`() = runTest {
+        val provider = FakeProvider(Outcome.Success(agent("field-agent")))
+        val service = IdentityService(provider)
+        service.resolveAgent()
+        service.signOut()
+        assertTrue(provider.signedOut)
+        assertNull(service.agent.value)
     }
 
     @Test
     fun `knows nobody once the session has ended`() = runTest {
         val service = IdentityService(FakeProvider(Outcome.Failure(FailureReason.SessionEnded)))
-
         assertEquals(Outcome.Failure(FailureReason.SessionEnded), service.resolveAgent())
         assertNull(service.agent.value)
-    }
-
-    @Test
-    fun `takes only the app's own deep links, each once`() {
-        val redirects = AuthRedirects("lat.soulware.sgt")
-
-        assertFalse(redirects.deliver("https://example.com/callback?code=x"))
-        assertTrue(redirects.deliver("lat.soulware.sgt://callback?code=x&state=y"))
-
-        assertEquals(AuthRedirects.Redirect.SignInAnswer("code=x&state=y"), redirects.take())
-        assertNull(redirects.take())
     }
 }

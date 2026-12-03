@@ -1,17 +1,33 @@
 package lat.soulware.sgt.shell.presentation
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import lat.soulware.sgt.identity.presentation.SignInNotice
 import lat.soulware.sgt.identity.presentation.SignInScreen
 import lat.soulware.sgt.identity.presentation.SplashScreen
+import lat.soulware.sgt.identity.presentation.StaffAuthEvent
+import lat.soulware.sgt.identity.presentation.StaffAuthViewModel
 import lat.soulware.sgt.plots.presentation.register.RegisterPlotScreen
 import lat.soulware.sgt.shared.presentation.appContainer
+import lat.soulware.sgt.shared.domain.FailureReason
+import lat.soulware.sgt.shared.domain.Outcome
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -31,8 +47,55 @@ private data object RegisterPlotRoute
 @Composable
 fun SgtNavHost(navController: NavHostController = rememberNavController()) {
     val container = appContainer()
+    val auth: StaffAuthViewModel = viewModel(factory = viewModelFactory {
+        initializer { StaffAuthViewModel(container.staff, container.identity, createSavedStateHandle()) }
+    })
+    val signInState by auth.signIn.collectAsStateWithLifecycle()
+    val beneficiaryAuthorization by auth.beneficiaries.collectAsStateWithLifecycle()
+    val agent by container.identity.agent.collectAsStateWithLifecycle()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val browser = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        auth.browserResult(it.data)
+    }
 
-    // Wherever the person is, once the backend says the session ended, they sign in again.
+    // Android can restore a protected destination before the splash runs in the new process.
+    LaunchedEffect(backStackEntry) {
+        val destination = backStackEntry?.destination ?: return@LaunchedEffect
+        if ((destination.hasRoute<HomeRoute>() || destination.hasRoute<RegisterPlotRoute>()) &&
+            container.identity.agent.value == null && container.identity.resolveAgent() is Outcome.Failure
+        ) {
+            container.recentRegistrations.clear()
+            navController.signIn(SignInNotice.SESSION_ENDED)
+        }
+    }
+
+    LaunchedEffect(auth, navController) {
+        auth.events.collect { event ->
+            when (event) {
+                is StaffAuthEvent.OpenBrowser -> try {
+                    browser.launch(event.intent)
+                } catch (_: ActivityNotFoundException) {
+                    auth.browserUnavailable()
+                }
+                StaffAuthEvent.SignedIn -> navController.home()
+                StaffAuthEvent.SignedOut -> {
+                    container.recentRegistrations.clear()
+                    navController.signIn(SignInNotice.SIGNED_OUT)
+                }
+            }
+        }
+    }
+
+    // End an idle session too, before the next API call discovers the expired token.
+    LaunchedEffect(agent, navController) {
+        val active = agent ?: return@LaunchedEffect
+        delay((active.sessionSecondsLeft + 1) * 1_000)
+        if (container.identity.resolveAgent() == Outcome.Failure(FailureReason.SessionEnded)) {
+            container.recentRegistrations.clear()
+            navController.signIn(SignInNotice.SESSION_ENDED)
+        }
+    }
+
     LaunchedEffect(navController) {
         container.sessionEvents.sessionEnded.collect {
             container.identity.forget()
@@ -49,16 +112,20 @@ fun SgtNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable<SignInRoute> { entry ->
-            SignInScreen(notice = entry.toRoute<SignInRoute>().notice, onSignedIn = { navController.home() })
+            SignInScreen(signInState, entry.toRoute<SignInRoute>().notice, auth::startSignIn)
         }
         composable<HomeRoute> {
             HomeScreen(
                 onRegisterPlot = { navController.navigate(RegisterPlotRoute) },
-                onSignedOut = { navController.signIn(SignInNotice.SIGNED_OUT) },
+                onSignOut = auth::signOut,
             )
         }
         composable<RegisterPlotRoute> {
-            RegisterPlotScreen(onExit = { navController.popBackStack(HomeRoute, inclusive = false) })
+            RegisterPlotScreen(
+                authorization = beneficiaryAuthorization,
+                onAuthorizeBeneficiaries = auth::authorizeBeneficiaries,
+                onExit = { navController.popBackStack(HomeRoute, inclusive = false) },
+            )
         }
     }
 }

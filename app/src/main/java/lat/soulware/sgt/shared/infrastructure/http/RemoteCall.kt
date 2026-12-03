@@ -38,7 +38,7 @@ fun HttpException.reason(envelope: ErrorEnvelope? = envelope()): FailureReason =
 }
 
 /**
- * Runs a call to the BFF and answers with what it came to, so no adapter lets an exception of the
+ * Runs a call to an API and answers with what it came to, so no adapter lets an exception of the
  * HTTP stack out of the infrastructure layer.
  *
  * @param onRefused what a refusal that is an answer of its own comes to, such as a 404 meaning

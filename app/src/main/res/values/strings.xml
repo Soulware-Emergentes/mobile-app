@@ -14,28 +14,26 @@
     <string name="zone_label">Zona %1$s</string>
 
     <!-- Splash -->
-    <string name="splash_preparing">Preparando su espacio de trabajo</string>
-    <string name="splash_offline">No pudimos conectar con el servidor. Revise su conexión.</string>
+    <string name="splash_preparing">Cargando SGT…</string>
+    <string name="splash_offline">Revise su conexión a internet y pulse Reintentar.</string>
 
     <!-- Sign in -->
-    <string name="sign_in_hero">El territorio,\nen buenas manos.</string>
-    <string name="sign_in_title">Inicie sesión</string>
-    <string name="sign_in_subtitle">Use su cuenta institucional de agente de campo. Se abrirá la página segura de inicio de sesión de la institución.</string>
+    <string name="sign_in_title">Trabajo de campo</string>
+    <string name="sign_in_intro">Registre terrenos y consulte su ubicación en el mapa.</string>
+    <string name="sign_in_subtitle">Use su cuenta institucional.</string>
     <string name="sign_in_action">Iniciar sesión</string>
-    <string name="sign_in_opening">Abriendo la página de inicio de sesión…</string>
-    <string name="sign_in_completing">Completando el inicio de sesión…</string>
-    <string name="sign_in_exclusive">Acceso exclusivo para agentes de campo.</string>
-    <string name="sign_in_secure_note">Su contraseña se escribe solo en la página de la institución: la aplicación nunca la ve ni la guarda.</string>
-    <string name="sign_in_not_field_agent_title">Su cuenta no es de agente de campo</string>
-    <string name="sign_in_not_field_agent">Esta aplicación es solo para agentes de campo. Si cree que es un error, consulte con su administrador.</string>
+    <string name="sign_in_opening">Abriendo…</string>
+    <string name="sign_in_completing">Iniciando sesión…</string>
+    <string name="sign_in_not_field_agent_title">Su cuenta no tiene acceso</string>
+    <string name="sign_in_not_field_agent">El acceso está reservado a agentes de campo. Consulte con su administrador.</string>
     <string name="sign_in_offline_title">Sin conexión</string>
-    <string name="sign_in_offline">No pudimos conectar con el servidor. Revise su conexión e intente otra vez.</string>
+    <string name="sign_in_offline">Revise su conexión a internet e inténtelo de nuevo.</string>
     <string name="sign_in_failed_title">No pudimos iniciar sesión</string>
-    <string name="sign_in_failed">El inicio de sesión no se completó. Intente otra vez.</string>
-    <string name="sign_in_cancelled">Se cerró la página de inicio de sesión antes de terminar.</string>
+    <string name="sign_in_failed">Intente iniciar sesión otra vez.</string>
+    <string name="sign_in_cancelled">La página se cerró antes de terminar. Puede intentarlo de nuevo.</string>
     <string name="sign_in_session_ended">Su sesión terminó. Inicie sesión otra vez para continuar.</string>
     <string name="sign_in_signed_out">Cerró sesión correctamente.</string>
-    <string name="sign_in_no_browser">No encontramos un navegador para abrir la página de inicio de sesión.</string>
+    <string name="sign_in_no_browser">Instale o habilite un navegador para iniciar sesión.</string>
 
     <!-- Home -->
     <string name="home_greeting_morning">Buen día, %1$s</string>
@@ -101,6 +99,11 @@
     <string name="beneficiary_offline_text">La validación requiere conexión. Intente otra vez cuando disponga de señal.</string>
     <string name="beneficiary_not_allowed_text">Su cuenta no tiene acceso al padrón de beneficiarios. Consulte con su administrador.</string>
     <string name="beneficiary_failed_text">El padrón no respondió. Intente otra vez en unos momentos.</string>
+
+    <string name="beneficiary_reauthorize">Confirmar acceso</string>
+    <string name="beneficiary_reauthorizing">Confirmando acceso…</string>
+    <string name="beneficiary_reauthorize_text">Confirme su cuenta para seguir consultando el padrón.</string>
+    <string name="beneficiary_reauthorize_failed">No pudimos confirmar su acceso al padrón. Inténtelo de nuevo.</string>
 
     <!-- Step 2: total station file -->
     <string name="survey_title">Archivo de estación total</string>

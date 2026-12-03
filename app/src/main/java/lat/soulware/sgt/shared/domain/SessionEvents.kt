@@ -6,8 +6,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Tells the app the login has ended, wherever that was found out: any call the BFF answers saying
- * so. The app then sends the person to sign in again, whatever screen they are on.
+ * Tells the app the SGT session has ended so the app can return to sign-in from any screen.
  */
 class SessionEvents {
     private val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)

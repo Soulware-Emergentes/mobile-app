@@ -18,6 +18,9 @@ sealed interface FailureReason {
     /** The login has ended: the person has to sign in again. */
     data object SessionEnded : FailureReason
 
+    /** The registry needs a new token. The main SGT session may still be valid. */
+    data object BeneficiaryAuthorizationRequired : FailureReason
+
     /** The person may not do this, such as without the field agent role it needs. */
     data object NotAllowed : FailureReason
 

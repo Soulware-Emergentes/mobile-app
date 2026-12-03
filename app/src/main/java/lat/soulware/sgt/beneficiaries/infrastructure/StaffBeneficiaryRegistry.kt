@@ -3,6 +3,7 @@ package lat.soulware.sgt.beneficiaries.infrastructure
 import lat.soulware.sgt.beneficiaries.domain.model.Beneficiary
 import lat.soulware.sgt.beneficiaries.domain.model.LegalDocument
 import lat.soulware.sgt.beneficiaries.domain.ports.BeneficiaryRegistry
+import lat.soulware.sgt.shared.domain.FailureReason
 import lat.soulware.sgt.shared.domain.Outcome
 import lat.soulware.sgt.shared.domain.map
 import lat.soulware.sgt.shared.infrastructure.http.remoteCall
@@ -10,9 +11,9 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.POST
 
-/** The beneficiary registry's lookup, through the BFF with the person's own token for it. */
+/** The registry looks up documents with a Staff token for Beneficiarios. */
 interface BeneficiariesApi {
-    @POST("api/beneficiarios/beneficiaries/lookup")
+    @POST("api/v1/beneficiaries/lookup")
     suspend fun lookup(@Body request: LookupRequest): LookupResponse
 }
 
@@ -33,10 +34,14 @@ data class BeneficiaryDto(
 @Serializable
 data class LookupResponse(val found: List<BeneficiaryDto> = emptyList(), val notFound: List<LegalDocumentDto> = emptyList())
 
-class BffBeneficiaryRegistry(private val api: BeneficiariesApi) : BeneficiaryRegistry {
+class StaffBeneficiaryRegistry(private val api: BeneficiariesApi) : BeneficiaryRegistry {
 
     override suspend fun holderOf(document: LegalDocument): Outcome<Beneficiary?> =
-        remoteCall { api.lookup(LookupRequest(listOf(LegalDocumentDto(document.type.name, document.number)))) }
+        remoteCall(
+            onRefused = {
+                if (it.code() == 401) Outcome.Failure(FailureReason.BeneficiaryAuthorizationRequired) else null
+            },
+        ) { api.lookup(LookupRequest(listOf(LegalDocumentDto(document.type.name, document.number)))) }
             .map { response ->
                 response.found.firstOrNull()?.let { holder ->
                     Beneficiary(

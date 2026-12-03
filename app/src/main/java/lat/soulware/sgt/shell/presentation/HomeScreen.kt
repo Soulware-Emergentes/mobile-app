@@ -37,7 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lat.soulware.sgt.R
 import lat.soulware.sgt.identity.domain.model.FieldAgent
-import lat.soulware.sgt.identity.presentation.openInBrowserTab
 import lat.soulware.sgt.plots.domain.model.RegisteredPlot
 import lat.soulware.sgt.plots.presentation.map.PlotsMapScreen
 import lat.soulware.sgt.shared.presentation.Formats
@@ -74,20 +71,12 @@ private enum class HomeTab { HOME, MAP }
 
 /** The app's home: the field agent's start page, and the map of registered plots. */
 @Composable
-fun HomeScreen(onRegisterPlot: () -> Unit, onSignedOut: () -> Unit) {
-    val context = LocalContext.current
+fun HomeScreen(onRegisterPlot: () -> Unit, onSignOut: () -> Unit) {
     val viewModel = appViewModel { HomeViewModel(it.identity, it.recentRegistrations) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(HomeTab.HOME) }
     var mapFocus by rememberSaveable { mutableStateOf<String?>(null) }
     StatusBarIcons(light = tab == HomeTab.HOME)
-
-    LaunchedEffect(state.signOut) {
-        val done = state.signOut as? SignOut.Done ?: return@LaunchedEffect
-        // Ends the single sign-on in staff too, so the next person on this phone signs in as themselves.
-        done.endSessionUrl?.let { openInBrowserTab(context, it) }
-        onSignedOut()
-    }
 
     Scaffold(
         containerColor = SgtPalette.Gray50,
@@ -119,7 +108,7 @@ fun HomeScreen(onRegisterPlot: () -> Unit, onSignedOut: () -> Unit) {
                 HomeTab.HOME -> HomeContent(
                     state = state,
                     onRegisterPlot = onRegisterPlot,
-                    onSignOut = viewModel::signOut,
+                    onSignOut = onSignOut,
                     onOpenPlot = { plotId ->
                         mapFocus = plotId
                         tab = HomeTab.MAP

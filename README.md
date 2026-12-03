@@ -6,43 +6,44 @@ registrados. Kotlin y Jetpack Compose.
 
 ## Cómo inicia sesión
 
-Con el single sign-on de la institución (OpenID Connect), a través del BFF de sgt, igual que la
-aplicación web. La app no pide correo ni contraseña y no guarda ningún token:
+Android inicia sesión directamente con Staff mediante OpenID Connect y AppAuth. El cliente público
+`sgt-mobile-dev` usa Authorization Code con PKCE. El agente escribe su contraseña en el navegador y
+Staff vuelve a la app por `lat.soulware.sgt:/callback`.
 
-1. La app llama a `POST /bff/mobile/login` y abre en una Custom Tab la página de staff que el BFF le
-   devuelve.
-2. La persona inicia sesión en staff. Staff la redirige al deeplink de la app,
-   `lat.soulware.sgt://callback`, que corresponde al cliente `sgt-mobile-dev` registrado en staff.
-3. La app entrega esa respuesta a `POST /bff/mobile/callback`. El BFF canjea el código con el secreto
-   del cliente, guarda los tokens y responde con la siguiente página: un viaje silencioso por el token
-   del padrón de beneficiarios.
-4. Desde ese momento la app solo tiene la cookie de sesión del BFF. La guarda cifrada con una clave del
-   Android Keystore y llama a `/api/sgt/**` y `/api/beneficiarios/**` a través del BFF.
+Android pide por separado los tokens de SGT y Beneficiarios. Cada token se envía a su API como
+`Authorization: Bearer`. Si el token del padrón vence, se puede renovar desde el paso de validación
+del documento. Cuando vence el de SGT, se vuelve al inicio de sesión. La app guarda la sesión cifrada
+con Android Keystore, fuera de las copias de seguridad. El cierre de sesión elimina la sesión local y
+abre el cierre de Staff, con retorno por `lat.soulware.sgt:/logout`.
 
 ## Configuración (`.env`)
 
 ```bash
-cp .env.example .env
+cp .env.example .env  # En PowerShell: Copy-Item .env.example .env
 ```
 
-Gradle lee `.env` al compilar (plugin `co.uzzu.dotenv.gradle`) y lo inyecta en `BuildConfig` y en el
-manifest. **En `.env` solo van valores que una APK puede revelar**: cualquiera puede descompilar la
-app, así que nunca deben ir contraseñas, secretos de cliente ni cadenas de conexión a la base de
-datos. La app no se conecta a la base de datos: todo pasa por el BFF.
+Gradle lee `.env` al compilar. **Usa solo la configuración pública de `.env.example`**. La APK incluye
+estos valores. Las credenciales de usuarios, los secretos de cliente, las cadenas de conexión y los
+tokens quedan fuera de la configuración de compilación.
 
 | Variable | Qué es |
 | --- | --- |
-| `SGT_BFF_URL` | El BFF de sgt. En dev, `https://app.sgt.soulware.lat`. |
+| `SGT_STAFF_ISSUER` y `SGT_STAFF_CLIENT_ID` | Emisor y cliente público de Staff. |
+| `SGT_AUTH_REDIRECT_URI` y `SGT_LOGOUT_REDIRECT_URI` | Enlaces de retorno exactos registrados en Staff. |
+| `SGT_API_URL` y `SGT_API_AUDIENCE` | Origen de la API de terrenos y audiencia de su token. |
+| `SGT_BENEFICIARIOS_API_URL` y `SGT_BENEFICIARIOS_API_AUDIENCE` | Origen del padrón y audiencia de su token. |
 | `SGT_MAP_TILES_URL` | Las teselas del mapa base (OpenStreetMap). |
-| `SGT_AUTH_SCHEME` | El esquema de los deeplinks, `lat.soulware.sgt`. Debe coincidir con el cliente registrado en staff. |
 
 ### Contra servicios locales
 
-Con el BFF en `localhost:8090` y staff en `localhost:8082`, usa `SGT_BFF_URL=http://localhost:8090` y
-deja que el emulador llegue a ambos:
+El archivo de ejemplo apunta al entorno de desarrollo de Render. Para probar localmente configura
+`SGT_STAFF_ISSUER=http://localhost:8082`, `SGT_API_URL=http://localhost:8080` y
+`SGT_BENEFICIARIOS_API_URL=http://localhost:8081`. Staff y ambas APIs deben usar el mismo emisor y
+Staff local debe tener el registro público del cliente móvil con acceso a los dos recursos.
 
 ```bash
-adb reverse tcp:8090 tcp:8090
+adb reverse tcp:8080 tcp:8080
+adb reverse tcp:8081 tcp:8081
 adb reverse tcp:8082 tcp:8082
 ```
 
@@ -53,11 +54,11 @@ Solo los builds de debug permiten HTTP sin cifrar, y únicamente hacia `localhos
 Hexagonal, por módulo. Cada módulo tiene sus capas:
 
 ```
-identity/       inicio y cierre de sesión con staff, vía el BFF
+identity/       inicio y cierre de sesión con Staff
 beneficiaries/  el padrón de beneficiarios
 plots/          terrenos: lectura del archivo, área, mapa, cruces y registro
 shell/          inicio, navegación
-shared/         Outcome, cliente HTTP del BFF, tema y componentes de diseño
+shared/         Outcome, clientes HTTP, tema y componentes de diseño
 ```
 
 - `domain/`: modelos, servicios puros (área por la fórmula del shoelace, conversión UTM→WGS84,
@@ -65,7 +66,7 @@ shared/         Outcome, cliente HTTP del BFF, tema y componentes de diseño
   `BeneficiaryRegistry`, `IdentityProvider`, `StationFileReader`). No depende de Android ni de HTTP.
 - `application/`: casos de uso (`RegisterPlot`, `CheckCrossings`, `LoadStationFile`, `PlotLookup`,
   `IdentityService`…), que solo conocen los puertos.
-- `infrastructure/`: **adaptadores** (Retrofit contra el BFF, `ContentResolver`).
+- `infrastructure/`: **adaptadores** (AppAuth, Retrofit, `ContentResolver`).
 - `presentation/`: pantallas Compose y ViewModels con `StateFlow`.
 
 `AppContainer` es la raíz de composición: el único lugar que decide qué adaptador implementa cada

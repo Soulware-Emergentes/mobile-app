@@ -1,47 +1,30 @@
 package lat.soulware.sgt.identity.presentation
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import androidx.browser.customtabs.CustomTabColorSchemeParams
-import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lat.soulware.sgt.R
-import lat.soulware.sgt.shared.presentation.appViewModel
 import lat.soulware.sgt.shared.presentation.components.BrandMark
 import lat.soulware.sgt.shared.presentation.components.ContourLines
 import lat.soulware.sgt.shared.presentation.components.Notice
@@ -55,98 +38,78 @@ import lat.soulware.sgt.shared.presentation.theme.SgtPalette
  * person writes them on staff's own page, in a browser tab, and staff sends them back here.
  */
 @Composable
-fun SignInScreen(notice: SignInNotice?, onSignedIn: () -> Unit) {
-    val context = LocalContext.current
-    val viewModel = appViewModel { SignInViewModel(it.identity, it.authRedirects, notice) }
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    StatusBarIcons(light = true)
-
-    LifecycleResumeEffect(viewModel) {
-        viewModel.onResumed()
-        onPauseOrDispose { }
-    }
-
-    LaunchedEffect(state.browserUrl, state.browserOpened) {
-        val url = state.browserUrl ?: return@LaunchedEffect
-        if (!state.browserOpened) {
-            if (openInBrowserTab(context, url)) viewModel.onBrowserOpened() else viewModel.onNoBrowser()
-        }
-    }
-
-    LaunchedEffect(state.phase) {
-        if (state.phase == SignInPhase.SIGNED_IN) onSignedIn()
-    }
+internal fun SignInScreen(state: SignInUiState, notice: SignInNotice?, onSignIn: () -> Unit) {
+    StatusBarIcons(light = false)
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(SgtPalette.Navy900),
+            .background(SgtPalette.Gray50),
     ) {
-        ContourLines(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
-                    .statusBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
-            ) {
-                BrandMark(markSize = 40.dp)
-                Text(
-                    stringResource(R.string.sign_in_hero),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = SgtPalette.Gray0,
-                )
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .background(SgtPalette.Gray0, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    stringResource(R.string.sign_in_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(stringResource(R.string.sign_in_subtitle), style = MaterialTheme.typography.bodyMedium, color = SgtPalette.Gray600)
-
-                state.notice?.let { SignInNoticeView(it) }
-
-                Spacer(Modifier.height(4.dp))
-                PrimaryButton(
-                    text = stringResource(
-                        when (state.phase) {
-                            SignInPhase.OPENING, SignInPhase.IN_BROWSER -> R.string.sign_in_opening
-                            SignInPhase.COMPLETING, SignInPhase.SIGNED_IN -> R.string.sign_in_completing
-                            SignInPhase.IDLE -> R.string.sign_in_action
-                        },
-                    ),
-                    onClick = viewModel::signIn,
-                    modifier = Modifier.fillMaxWidth(),
-                    loading = state.busy,
-                )
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = SgtPalette.Gray500, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.sign_in_secure_note), style = MaterialTheme.typography.bodySmall, color = SgtPalette.Gray600)
+        Surface(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            color = SgtPalette.Gray0,
+            shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, SgtPalette.Gray200),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Box(Modifier.fillMaxWidth().background(SgtPalette.Teal50)) {
+                    ContourLines(Modifier.matchParentSize(), colour = SgtPalette.Teal700.copy(alpha = 0.12f))
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        BrandMark(markSize = 44.dp, nameColor = SgtPalette.Navy900)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                stringResource(R.string.sign_in_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = SgtPalette.Navy900,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(
+                                stringResource(R.string.sign_in_intro),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SgtPalette.Gray700,
+                            )
+                        }
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(
-                        Modifier
-                            .size(10.dp)
-                            .background(SgtPalette.Teal600, CircleShape),
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.sign_in_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SgtPalette.Gray700,
                     )
-                    Text(stringResource(R.string.sign_in_exclusive), style = MaterialTheme.typography.bodySmall, color = SgtPalette.Gray600)
+
+                    if (state.phase == SignInPhase.IDLE) (state.notice ?: notice)?.let { SignInNoticeView(it) }
+
+                    PrimaryButton(
+                        text = stringResource(
+                            when (state.phase) {
+                                SignInPhase.OPENING, SignInPhase.IN_BROWSER -> R.string.sign_in_opening
+                                SignInPhase.COMPLETING -> R.string.sign_in_completing
+                                SignInPhase.IDLE -> R.string.sign_in_action
+                            },
+                        ),
+                        onClick = onSignIn,
+                        modifier = Modifier.fillMaxWidth(),
+                        loading = state.phase != SignInPhase.IDLE,
+                    )
                 }
             }
         }
     }
 }
-
 @Composable
 private fun SignInNoticeView(notice: SignInNotice) {
     when (notice) {
@@ -170,23 +133,4 @@ private fun SignInNoticeView(notice: SignInNotice) {
         SignInNotice.SESSION_ENDED -> Notice(NoticeTone.WARNING, stringResource(R.string.sign_in_session_ended))
         SignInNotice.SIGNED_OUT -> Notice(NoticeTone.SUCCESS, stringResource(R.string.sign_in_signed_out))
     }
-}
-
-/**
- * Opens `url` in a Custom Tab: the person's own browser, inside the app, which shows the address and
- * its padlock, so they can see they are writing their password on the institution's page.
- *
- * @return whether a browser opened it
- */
-fun openInBrowserTab(context: Context, url: String): Boolean = try {
-    CustomTabsIntent.Builder()
-        .setShowTitle(true)
-        .setDefaultColorSchemeParams(
-            CustomTabColorSchemeParams.Builder().setToolbarColor(SgtPalette.Navy900.toArgb()).build(),
-        )
-        .build()
-        .launchUrl(context, url.toUri())
-    true
-} catch (_: ActivityNotFoundException) {
-    false
 }

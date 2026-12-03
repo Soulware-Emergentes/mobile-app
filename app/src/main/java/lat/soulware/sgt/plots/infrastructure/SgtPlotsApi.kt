@@ -7,23 +7,23 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** sgt's plots API, through the BFF. */
+/** SGT's plots API. */
 interface SgtPlotsApi {
 
-    @POST("api/sgt/plots")
+    @POST("api/v1/plots")
     suspend fun register(@Body request: RegisterPlotRequest): PlotResponse
 
-    @GET("api/sgt/plots/{plotId}")
+    @GET("api/v1/plots/{plotId}")
     suspend fun byId(@Path("plotId") plotId: String): PlotResponse
 
-    @GET("api/sgt/plots/owner")
+    @GET("api/v1/plots/owner")
     suspend fun ofOwner(
         @Query("documentType") documentType: String,
         @Query("documentNumber") documentNumber: String,
     ): PlotResponse
 
     /** @param bbox west,south,east,north in degrees */
-    @GET("api/sgt/plots/within")
+    @GET("api/v1/plots/within")
     suspend fun within(@Query("bbox") bbox: String): PlotFeatureCollection
 }
 

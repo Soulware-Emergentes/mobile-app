@@ -14,6 +14,6 @@ class SgtApplication : Application() {
         container = AppContainer(this)
         MapLibre.getInstance(this)
         // OpenStreetMap's tile servers ask every client to say who it is.
-        HttpRequestUtil.setOkHttpClient(container.httpClient)
+        HttpRequestUtil.setOkHttpClient(container.mapHttp)
     }
 }

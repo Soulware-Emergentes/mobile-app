@@ -1,8 +1,6 @@
 package lat.soulware.sgt.identity.application
 
 import lat.soulware.sgt.identity.domain.model.FieldAgent
-import lat.soulware.sgt.identity.domain.model.SignInFailure
-import lat.soulware.sgt.identity.domain.model.SignInStep
 import lat.soulware.sgt.identity.domain.ports.IdentityProvider
 import lat.soulware.sgt.shared.domain.FailureReason
 import lat.soulware.sgt.shared.domain.Outcome
@@ -21,24 +19,6 @@ class IdentityService(private val identityProvider: IdentityProvider) {
     /** The field agent signed in, null before anyone is or once they sign out. */
     val agent: StateFlow<FieldAgent?> = signedIn.asStateFlow()
 
-    suspend fun startSignIn(): SignInStep = identityProvider.startSignIn()
-
-    /** Hands staff's answer on; once signed in, checks the person is a field agent. */
-    suspend fun continueSignIn(callbackQuery: String): SignInStep =
-        when (val step = identityProvider.continueSignIn(callbackQuery)) {
-            is SignInStep.SignedIn -> when (val agent = resolveAgent()) {
-                is Outcome.Success -> step
-                is Outcome.Failure -> SignInStep.Failed(
-                    when (agent.reason) {
-                        FailureReason.NotAllowed -> SignInFailure.NOT_A_FIELD_AGENT
-                        FailureReason.Offline -> SignInFailure.OFFLINE
-                        else -> SignInFailure.FAILED
-                    },
-                )
-            }
-            else -> step
-        }
-
     /**
      * @return the field agent signed in, from the backend, or why there is none: [FailureReason.NotAllowed]
      *         for someone signed in who is no field agent, whose session is ended at once
@@ -53,10 +33,9 @@ class IdentityService(private val identityProvider: IdentityProvider) {
         return outcome
     }
 
-    /** @return staff's page ending the single sign-on, to open in a browser tab, if it could be reached */
-    suspend fun signOut(): String? {
+    suspend fun signOut() {
         signedIn.value = null
-        return identityProvider.signOut()
+        identityProvider.clearSession()
     }
 
     /** Forgets who was signed in, once the backend says the session has ended. */

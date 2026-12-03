@@ -22,6 +22,8 @@ import lat.soulware.sgt.R
 import lat.soulware.sgt.beneficiaries.domain.model.Beneficiary
 import lat.soulware.sgt.beneficiaries.presentation.DocumentInput
 import lat.soulware.sgt.beneficiaries.presentation.formatHelp
+import lat.soulware.sgt.identity.application.StaffAuthFailure
+import lat.soulware.sgt.identity.presentation.BeneficiaryAuthorizationState
 import lat.soulware.sgt.shared.domain.FailureReason
 import lat.soulware.sgt.shared.presentation.Formats
 import lat.soulware.sgt.shared.presentation.components.BackAndNextActions
@@ -34,9 +36,19 @@ import lat.soulware.sgt.shared.presentation.theme.SgtPalette
 
 /** Step 1: the plot's owner, found by their document in the beneficiary registry. */
 @Composable
-fun BeneficiaryStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel, onBack: () -> Unit) {
+internal fun BeneficiaryStep(
+    state: RegisterPlotState,
+    viewModel: RegisterPlotViewModel,
+    authorization: BeneficiaryAuthorizationState,
+    onAuthorize: () -> Unit,
+    onBack: () -> Unit,
+) {
     val check = state.beneficiary
     val found = check is BeneficiaryCheck.Found
+    val needsAuthorization = (check as? BeneficiaryCheck.Unavailable)?.reason ==
+        FailureReason.BeneficiaryAuthorizationRequired
+    val busy = check == BeneficiaryCheck.Checking || authorization.busy
+    val validate = if (needsAuthorization) onAuthorize else viewModel::validateBeneficiary
 
     WizardScaffold(
         title = stringResource(R.string.wizard_title),
@@ -53,8 +65,8 @@ fun BeneficiaryStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel, 
             number = state.documentNumber,
             onTypeChange = viewModel::onDocumentTypeChange,
             onNumberChange = viewModel::onDocumentNumberChange,
-            onDone = viewModel::validateBeneficiary,
-            enabled = !found && check != BeneficiaryCheck.Checking,
+            onDone = validate,
+            enabled = !found && !busy,
             help = stringResource(if (found) R.string.beneficiary_found_help else R.string.document_number_help),
             error = when {
                 state.showFormatError -> stringResource(formatHelp(state.documentType))
@@ -66,17 +78,19 @@ fun BeneficiaryStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel, 
         if (!found) {
             PrimaryButton(
                 text = stringResource(
-                    when (check) {
-                        BeneficiaryCheck.Checking -> R.string.validating
-                        BeneficiaryCheck.NotFound -> R.string.validate_again
-                        is BeneficiaryCheck.Unavailable -> R.string.action_retry
+                    when {
+                        authorization.busy -> R.string.beneficiary_reauthorizing
+                        check == BeneficiaryCheck.Checking -> R.string.validating
+                        needsAuthorization -> R.string.beneficiary_reauthorize
+                        check == BeneficiaryCheck.NotFound -> R.string.validate_again
+                        check is BeneficiaryCheck.Unavailable -> R.string.action_retry
                         else -> R.string.validate_action
                     },
                 ),
-                onClick = viewModel::validateBeneficiary,
+                onClick = validate,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.documentNumber.isNotEmpty(),
-                loading = check == BeneficiaryCheck.Checking,
+                loading = busy,
             )
         }
 
@@ -93,6 +107,14 @@ fun BeneficiaryStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel, 
                     when (check.reason) {
                         FailureReason.Offline -> R.string.beneficiary_offline_text
                         FailureReason.NotAllowed -> R.string.beneficiary_not_allowed_text
+                        FailureReason.BeneficiaryAuthorizationRequired -> when (authorization.error) {
+                            StaffAuthFailure.DENIED -> R.string.beneficiary_not_allowed_text
+                            StaffAuthFailure.OFFLINE -> R.string.beneficiary_offline_text
+                            StaffAuthFailure.NO_BROWSER -> R.string.sign_in_no_browser
+                            StaffAuthFailure.CANCELLED -> R.string.sign_in_cancelled
+                            StaffAuthFailure.FAILED -> R.string.beneficiary_reauthorize_failed
+                            null -> R.string.beneficiary_reauthorize_text
+                        }
                         else -> R.string.beneficiary_failed_text
                     },
                 ),
