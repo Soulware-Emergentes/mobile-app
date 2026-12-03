@@ -75,15 +75,22 @@ puerto.
 ## Registro de un terreno
 
 1. **Beneficiario**: se valida el documento (DNI, carné de extranjería o pasaporte) en el padrón.
+   SGT confirma que ese documento todavía puede registrar un terreno.
 2. **Archivo**: se lee la exportación PNEZD de la estación total (máx. 20 MB) y se calcula el área.
 3. **Mapa**: el terreno se muestra sobre los terrenos registrados cercanos y se resaltan en rojo los
    que parece cruzar. Es solo una pista: sgt tiene la última palabra.
 4. **Revisión y registro**: hasta que sgt confirma, el terreno es un borrador que existe solo en la
    app. Si sgt lo rechaza por superposición, la app vuelve al mapa con los terrenos en conflicto
-   resaltados.
+   resaltados. Si el beneficiario ya tiene un terreno al confirmar el registro, la app vuelve al paso
+   del documento y conserva el archivo.
 
 ## Tests
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
+
+Usa Android SDK API 37 y el JDK 25 configurado para el daemon de Gradle. En el emulador o teléfono,
+inicia sesión con una cuenta de prueba de agente de campo, valida un documento de prueba, registra un
+terreno con un archivo PNEZD y verifica que aparezca en el mapa. Cierra sesión y comprueba el regreso
+a la pantalla de acceso. En Windows puedes ejecutar los mismos objetivos con `gradlew.bat`.
