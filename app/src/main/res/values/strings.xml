@@ -20,6 +20,7 @@
     <!-- Sign in -->
     <string name="sign_in_title">Trabajo de campo</string>
     <string name="sign_in_intro">Registre terrenos y consulte su ubicación en el mapa.</string>
+    <string name="sign_in_access_title">Inicie sesión</string>
     <string name="sign_in_subtitle">Use su cuenta institucional.</string>
     <string name="sign_in_action">Iniciar sesión</string>
     <string name="sign_in_opening">Abriendo…</string>
@@ -33,11 +34,13 @@
     <string name="sign_in_cancelled">La página se cerró antes de terminar. Puede intentarlo de nuevo.</string>
     <string name="sign_in_session_ended">Su sesión terminó. Inicie sesión otra vez para continuar.</string>
     <string name="sign_in_signed_out">Cerró sesión correctamente.</string>
+    <string name="sign_in_sign_out_unconfirmed">Cerró sesión en la app. Su sesión institucional podría seguir abierta en el navegador.</string>
     <string name="sign_in_no_browser">Instale o habilite un navegador para iniciar sesión.</string>
 
     <!-- Home -->
     <string name="home_greeting">Hola, %1$s</string>
     <string name="home_register_title">Registrar terreno</string>
+    <string name="home_register_description">Valide el documento del beneficiario y adjunte la medición.</string>
     <string name="home_browse_map">Consultar terrenos</string>
     <string name="home_guide_title">Registro en 4 pasos</string>
     <string name="home_guide_beneficiary">Valide el documento del beneficiario</string>

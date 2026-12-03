@@ -21,7 +21,9 @@ import kotlinx.coroutines.launch
 
 internal enum class SignInPhase { IDLE, OPENING, IN_BROWSER, COMPLETING }
 
-enum class SignInNotice { NOT_A_FIELD_AGENT, OFFLINE, FAILED, CANCELLED, NO_BROWSER, SESSION_ENDED, SIGNED_OUT }
+enum class SignInNotice {
+    NOT_A_FIELD_AGENT, OFFLINE, FAILED, CANCELLED, NO_BROWSER, SESSION_ENDED, SIGNED_OUT, SIGN_OUT_UNCONFIRMED,
+}
 
 internal data class SignInUiState(
     val phase: SignInPhase = SignInPhase.IDLE,
@@ -37,7 +39,7 @@ internal data class BeneficiaryAuthorizationState(
 internal sealed interface StaffAuthEvent {
     data class OpenBrowser(val intent: Intent) : StaffAuthEvent
     data object SignedIn : StaffAuthEvent
-    data object SignedOut : StaffAuthEvent
+    data class SignedOut(val staffConfirmed: Boolean) : StaffAuthEvent
 }
 
 /** Owns the active browser operation across navigation and activity recreation. */
@@ -101,10 +103,6 @@ internal class StaffAuthViewModel(
     fun browserResult(data: Intent?) {
         val operation = active?.takeIf { awaitingBrowser } ?: return
         clearBrowserOperation()
-        if (operation == Operation.SIGN_OUT) {
-            signedOut()
-            return
-        }
         runStep(operation) {
             when (operation) {
                 Operation.SIGN_IN -> {
@@ -124,7 +122,7 @@ internal class StaffAuthViewModel(
                     beneficiaryState.value = BeneficiaryAuthorizationState(revision = beneficiaryState.value.revision + 1)
                     active = null
                 }
-                Operation.SIGN_OUT -> Unit
+                Operation.SIGN_OUT -> signedOut(staff.logoutConfirmed(data))
             }
         }
     }
@@ -164,10 +162,10 @@ internal class StaffAuthViewModel(
         }
     }
 
-    private fun signedOut() {
+    private fun signedOut(staffConfirmed: Boolean) {
         active = null
         beneficiaryState.value = BeneficiaryAuthorizationState()
-        pendingEvents.trySend(StaffAuthEvent.SignedOut)
+        pendingEvents.trySend(StaffAuthEvent.SignedOut(staffConfirmed))
     }
 
     private fun runStep(operation: Operation, action: suspend () -> Unit) {
@@ -192,7 +190,7 @@ internal class StaffAuthViewModel(
                         active = null
                         beneficiaryState.value = beneficiaryState.value.copy(busy = false, error = reason)
                     }
-                    Operation.SIGN_OUT -> signedOut()
+                    Operation.SIGN_OUT -> signedOut(staffConfirmed = false)
                 }
             }
         }

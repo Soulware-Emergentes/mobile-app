@@ -28,6 +28,7 @@ import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.EndSessionRequest
+import net.openid.appauth.EndSessionResponse
 import net.openid.appauth.ResponseTypeValues
 import net.openid.appauth.TokenResponse
 import net.openid.appauth.connectivity.ConnectionBuilder
@@ -122,19 +123,18 @@ internal class StaffIdentityProvider(
     }
 
     override suspend fun logoutIntent(): Intent {
-        val idToken = withContext(Dispatchers.IO) {
-            val hint = sessions.snapshot()?.idToken
-            sessions.clear()
-            hint
-        }
+        withContext(Dispatchers.IO) { sessions.clear() }
+        // Staff confirms sign-out in the browser when the app identifies itself by client_id.
         val request = EndSessionRequest.Builder(configuration())
-            .setIdTokenHint(idToken)
             .setPostLogoutRedirectUri(Uri.parse(config.logoutRedirectUri))
             .setUiLocales("es")
             .setAdditionalParameters(mapOf("client_id" to config.clientId))
             .build()
         return authorization.getEndSessionRequestIntent(request)
     }
+
+    override fun logoutConfirmed(result: Intent?): Boolean =
+        result?.let(EndSessionResponse::fromIntent) != null
 
     override suspend fun currentAgent(): Outcome<FieldAgent> = withContext(Dispatchers.IO) {
         sessions.agent()?.let { Outcome.Success(it) } ?: Outcome.Failure(FailureReason.SessionEnded)

@@ -78,9 +78,14 @@ fun SgtNavHost(navController: NavHostController = rememberNavController()) {
                     auth.browserUnavailable()
                 }
                 StaffAuthEvent.SignedIn -> navController.home()
-                StaffAuthEvent.SignedOut -> {
+                is StaffAuthEvent.SignedOut -> {
                     container.recentRegistrations.clear()
-                    navController.signIn(SignInNotice.SIGNED_OUT)
+                    val notice = if (event.staffConfirmed) {
+                        SignInNotice.SIGNED_OUT
+                    } else {
+                        SignInNotice.SIGN_OUT_UNCONFIRMED
+                    }
+                    navController.signIn(notice)
                 }
             }
         }

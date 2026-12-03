@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +50,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -62,13 +68,13 @@ import lat.soulware.sgt.plots.presentation.map.PlotsMapScreen
 import lat.soulware.sgt.shared.presentation.Formats
 import lat.soulware.sgt.shared.presentation.appViewModel
 import lat.soulware.sgt.shared.presentation.components.BrandMark
-import lat.soulware.sgt.shared.presentation.components.ContourLines
 import lat.soulware.sgt.shared.presentation.components.SecondaryButton
 import lat.soulware.sgt.shared.presentation.components.SgtCard
 import lat.soulware.sgt.shared.presentation.components.StatusBarIcons
 import lat.soulware.sgt.shared.presentation.theme.SgtPalette
 
 private enum class HomeTab { HOME, MAP }
+private val HomeContentWidth = 520.dp
 
 /** The app's home: the field agent's start page, and the map of registered plots. */
 @Composable
@@ -135,25 +141,36 @@ private fun HomeContent(
     Column(
         Modifier
             .fillMaxSize()
+            .background(SgtPalette.Navy900)
+            .statusBarsPadding()
+            .background(SgtPalette.Gray50)
             .verticalScroll(rememberScrollState()),
     ) {
         Header(state.agent, onSignOut)
-        Column(
-            Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+        Box(
+            modifier = Modifier.fillMaxWidth().drawBehind {
+                drawRect(SgtPalette.Navy900, size = Size(size.width, size.height * 0.36f))
+            },
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                RegisterCard(onRegisterPlot)
-                SecondaryButton(
-                    stringResource(R.string.home_browse_map),
-                    { onShowMap(null) },
-                    Modifier.fillMaxWidth(),
-                )
-            }
-            RegistrationGuide()
+            RegisterCard(
+                onRegisterPlot = onRegisterPlot,
+                modifier = Modifier.widthIn(max = HomeContentWidth).fillMaxWidth().padding(horizontal = 20.dp),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = HomeContentWidth)
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            SecondaryButton(stringResource(R.string.home_browse_map), { onShowMap(null) }, Modifier.fillMaxWidth())
             if (state.registered.isNotEmpty()) {
                 RecentPlots(state.registered, onShowMap)
             }
+            RegistrationGuide()
         }
     }
 }
@@ -165,14 +182,23 @@ private fun Header(agent: FieldAgent?, onSignOut: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .background(SgtPalette.Navy900),
+            .clipToBounds()
+            .background(SgtPalette.Navy900)
+            .drawBehind {
+                drawCircle(
+                    color = SgtPalette.Navy600,
+                    radius = 56.dp.toPx(),
+                    center = Offset(size.width - 8.dp.toPx(), size.height * 0.6f),
+                    style = Stroke(width = 18.dp.toPx()),
+                )
+            },
     ) {
-        ContourLines(Modifier.matchParentSize())
         Column(
             Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = HomeContentWidth)
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 24.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -277,33 +303,39 @@ private fun AccountSheet(agent: FieldAgent?, onDismiss: () -> Unit, onSignOut: (
 }
 
 @Composable
-private fun RegisterCard(onRegisterPlot: () -> Unit) {
+private fun RegisterCard(onRegisterPlot: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onRegisterPlot,
         shape = MaterialTheme.shapes.large,
-        color = SgtPalette.Teal600,
-        contentColor = SgtPalette.Gray0,
-        modifier = Modifier.fillMaxWidth(),
+        color = SgtPalette.Gray0,
+        contentColor = SgtPalette.Navy900,
+        shadowElevation = 5.dp,
+        modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .drawBehind { drawRect(SgtPalette.Teal600, size = Size(4.dp.toPx(), size.height)) }
+                .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 Modifier
-                    .size(44.dp)
-                    .background(SgtPalette.Gray0.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                    .size(40.dp)
+                    .background(SgtPalette.Teal50, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.AddLocationAlt, contentDescription = null)
+                Icon(Icons.Outlined.AddLocationAlt, contentDescription = null, tint = SgtPalette.Teal700)
             }
-            Text(
-                stringResource(R.string.home_register_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.home_register_title), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(R.string.home_register_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SgtPalette.Gray600,
+                )
+            }
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = SgtPalette.Teal600)
         }
     }
 }
