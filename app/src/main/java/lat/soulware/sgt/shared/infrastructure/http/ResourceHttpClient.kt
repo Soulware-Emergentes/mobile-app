@@ -24,7 +24,7 @@ internal fun publicHttp(): OkHttpClient = OkHttpClient.Builder()
         chain.proceed(
             chain.request().newBuilder()
                 .header("User-Agent", "SGT-Android/${BuildConfig.VERSION_NAME} (lat.soulware.sgt)")
-                .header("Accept-Language", "es-PE,es;q=0.9")
+                .header("Accept-Language", "en")
                 .build(),
         )
     }

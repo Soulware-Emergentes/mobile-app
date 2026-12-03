@@ -69,7 +69,7 @@ internal class StaffIdentityProvider(
             configuration(), config.clientId, ResponseTypeValues.CODE, Uri.parse(config.authRedirectUri),
         )
             .setScope("openid profile ${config.audience(resource)} act-as:field-agent")
-            .setUiLocales("es")
+            .setUiLocales("en")
             .apply { if (silent) setPrompt("none") }
             .build()
         return authorization.getAuthorizationRequestIntent(request)
@@ -127,7 +127,7 @@ internal class StaffIdentityProvider(
         // Staff confirms sign-out in the browser when the app identifies itself by client_id.
         val request = EndSessionRequest.Builder(configuration())
             .setPostLogoutRedirectUri(Uri.parse(config.logoutRedirectUri))
-            .setUiLocales("es")
+            .setUiLocales("en")
             .setAdditionalParameters(mapOf("client_id" to config.clientId))
             .build()
         return authorization.getEndSessionRequestIntent(request)

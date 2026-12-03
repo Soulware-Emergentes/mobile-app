@@ -5,16 +5,16 @@ import lat.soulware.sgt.R
 import java.text.NumberFormat
 import java.util.Locale
 
-/** Numbers and dates as people in Peru write them. */
+/** Numbers in English, with a decimal point, and dates as day/month/year, as the app's screens show them. */
 object Formats {
-    private val peru: Locale = Locale.forLanguageTag("es-PE")
+    private val english: Locale = Locale.US
 
-    fun hectares(value: Double): String = NumberFormat.getNumberInstance(peru).apply {
+    fun hectares(value: Double): String = NumberFormat.getNumberInstance(english).apply {
         minimumFractionDigits = 2
         maximumFractionDigits = 4
     }.format(value)
 
-    fun metres(value: Double): String = NumberFormat.getNumberInstance(peru).apply {
+    fun metres(value: Double): String = NumberFormat.getNumberInstance(english).apply {
         minimumFractionDigits = 2
         maximumFractionDigits = 2
     }.format(value)
@@ -22,7 +22,7 @@ object Formats {
     fun fileSize(bytes: Long): String = when {
         bytes < 1024 -> "$bytes B"
         bytes < 1024 * 1024 -> "${(bytes + 1023) / 1024} KB"
-        else -> NumberFormat.getNumberInstance(peru).apply { maximumFractionDigits = 1 }.format(bytes / (1024.0 * 1024.0)) + " MB"
+        else -> NumberFormat.getNumberInstance(english).apply { maximumFractionDigits = 1 }.format(bytes / (1024.0 * 1024.0)) + " MB"
     }
 
     /** sgt's ISO 8601 local date and time, such as `2026-12-02T10:15:30.12`, as `02/12/2026 10:15`. */
