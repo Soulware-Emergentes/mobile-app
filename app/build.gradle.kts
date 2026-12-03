@@ -73,9 +73,12 @@ android {
 
     buildTypes {
         release {
+            // Off: optimizing only androidx, kotlin and kotlinx (the template's packageScope) let R8
+            // hide Kotlin classes OkHttp extends, and the release build crashed on launch with an
+            // IllegalAccessError. Turning it back on needs whole-app optimization with keep rules for
+            // Retrofit, kotlinx.serialization, AppAuth and MapLibre, tested on the release APK.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
