@@ -31,15 +31,13 @@ import lat.soulware.sgt.plots.domain.model.RegisteredPlot
 import lat.soulware.sgt.shared.presentation.Formats
 import lat.soulware.sgt.shared.presentation.components.DetailList
 import lat.soulware.sgt.shared.presentation.components.LinkButton
-import lat.soulware.sgt.shared.presentation.components.NoticeTone
 import lat.soulware.sgt.shared.presentation.components.PrimaryButton
 import lat.soulware.sgt.shared.presentation.components.SgtCard
-import lat.soulware.sgt.shared.presentation.components.StatusPill
 import lat.soulware.sgt.shared.presentation.theme.SgtPalette
 
 /** sgt registered the plot: what it holds now, and where to go next. */
 @Composable
-fun RegisteredScreen(plot: RegisteredPlot, onGoHome: () -> Unit, onRegisterAnother: () -> Unit) {
+fun RegisteredScreen(plot: RegisteredPlot, onFinish: () -> Unit, onRegisterAnother: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -87,7 +85,6 @@ fun RegisteredScreen(plot: RegisteredPlot, onGoHome: () -> Unit, onRegisterAnoth
                         Formats.dateTime(plot.registeredAt)?.let { stringResource(R.string.registered_date) to it },
                     ),
                 )
-                StatusPill(NoticeTone.SUCCESS, stringResource(R.string.registered_status))
             }
         }
         Column(
@@ -96,7 +93,7 @@ fun RegisteredScreen(plot: RegisteredPlot, onGoHome: () -> Unit, onRegisterAnoth
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PrimaryButton(stringResource(R.string.action_go_home), onGoHome, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.action_finish_registration), onFinish, Modifier.fillMaxWidth())
             LinkButton(stringResource(R.string.action_register_another), onRegisterAnother)
         }
     }

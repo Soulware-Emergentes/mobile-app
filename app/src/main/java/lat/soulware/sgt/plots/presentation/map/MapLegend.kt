@@ -21,11 +21,14 @@ import lat.soulware.sgt.shared.presentation.theme.SgtPalette
 
 /** What the colours on a plot map mean. */
 @Composable
-fun MapLegend(modifier: Modifier = Modifier, showDraft: Boolean = true, showCrossing: Boolean = true) {
+fun MapLegend(showCrossing: Boolean, crossingConfirmed: Boolean, modifier: Modifier = Modifier) {
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (showDraft) LegendItem(SgtPalette.Navy600, stringResource(R.string.legend_draft))
+        if (!showCrossing) LegendItem(SgtPalette.Navy600, stringResource(R.string.legend_draft))
         LegendItem(SgtPalette.Teal500, stringResource(R.string.legend_registered))
-        if (showCrossing) LegendItem(SgtPalette.Red600, stringResource(R.string.legend_crossing))
+        if (showCrossing) {
+            val label = if (crossingConfirmed) R.string.legend_crossing_confirmed else R.string.legend_crossing
+            LegendItem(SgtPalette.Red600, stringResource(label))
+        }
     }
 }
 

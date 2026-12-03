@@ -10,8 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +35,6 @@ import lat.soulware.sgt.shared.presentation.components.BackAndNextActions
 import lat.soulware.sgt.shared.presentation.components.DetailList
 import lat.soulware.sgt.shared.presentation.components.Notice
 import lat.soulware.sgt.shared.presentation.components.NoticeTone
-import lat.soulware.sgt.shared.presentation.components.PrimaryButton
 import lat.soulware.sgt.shared.presentation.components.SgtCard
 import lat.soulware.sgt.shared.presentation.components.WizardScaffold
 import lat.soulware.sgt.shared.presentation.theme.SgtPalette
@@ -45,6 +45,7 @@ fun ReviewStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel) {
     val beneficiary = (state.beneficiary as? BeneficiaryCheck.Eligible)?.beneficiary ?: return
     val file = state.stationFile ?: return
     val check = (state.crossing as? CrossingState.Checked)?.check
+    val failure = state.submission as? Submission.Failed
 
     if (state.submission == Submission.Sending) {
         SendingScreen(file)
@@ -61,6 +62,15 @@ fun ReviewStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel) {
             BackAndNextActions({ viewModel.back() }, stringResource(R.string.register_action), viewModel::next, nextEnabled = state.canContinue)
         },
     ) {
+        when {
+            failure != null -> Notice(
+                NoticeTone.ERROR,
+                registrationFailure(failure.reason),
+                title = stringResource(R.string.register_failed_title),
+            )
+            check is CrossingCheck.Done && check.crosses -> Notice(NoticeTone.WARNING, stringResource(R.string.review_crossing_notice))
+            check is CrossingCheck.Failed -> Notice(NoticeTone.WARNING, stringResource(R.string.map_check_failed))
+        }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -78,9 +88,6 @@ fun ReviewStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel) {
             )
         }
         SgtCard { DetailList(reviewRows(beneficiary, file, state)) }
-        (state.submission as? Submission.Failed)?.let { failed ->
-            Notice(NoticeTone.ERROR, registrationFailure(failed.reason))
-        } ?: Notice(NoticeTone.INFO, stringResource(R.string.review_draft_note))
     }
 }
 
@@ -99,8 +106,7 @@ private fun reviewRows(beneficiary: Beneficiary, file: StationFile, state: Regis
 private fun registrationFailure(reason: FailureReason): String = when (reason) {
     FailureReason.Offline -> stringResource(R.string.register_failed_offline)
     FailureReason.NotAllowed -> stringResource(R.string.register_failed_not_allowed)
-    is FailureReason.Rejected -> reason.message?.let { stringResource(R.string.register_failed_rejected, it) }
-        ?: stringResource(R.string.register_failed_rejected_generic)
+    is FailureReason.Rejected -> stringResource(R.string.register_failed_rejected)
     else -> stringResource(R.string.register_failed_generic)
 }
 
@@ -110,55 +116,34 @@ private fun SendingScreen(file: StationFile) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(SgtPalette.Gray50),
+            .background(SgtPalette.Gray50)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(
+        Text(
+            stringResource(R.string.sending_title),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.sending_text), style = MaterialTheme.typography.bodyMedium, color = SgtPalette.Gray600)
+        LinearProgressIndicator(
             Modifier
                 .fillMaxWidth()
-                .background(SgtPalette.Gray0)
-                .statusBarsPadding(),
-        ) {
-            Text(stringResource(R.string.sending_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(20.dp))
-            HorizontalDivider(color = SgtPalette.Gray200)
-        }
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = SgtPalette.Teal600,
+            trackColor = SgtPalette.Gray200,
+        )
+        SgtCard {
+            Text(file.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(R.string.sending_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
+                stringResource(R.string.hectares, Formats.hectares(file.perimeter.areaHectares)),
+                style = MaterialTheme.typography.bodySmall,
+                color = SgtPalette.Gray600,
             )
-            Text(stringResource(R.string.sending_text), style = MaterialTheme.typography.bodyMedium, color = SgtPalette.Gray600)
-            SgtCard {
-                Text(file.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${stringResource(R.string.hectares, Formats.hectares(file.perimeter.areaHectares))} · ${Formats.fileSize(file.sizeBytes)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SgtPalette.Gray600,
-                )
-            }
-            LinearProgressIndicator(
-                Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = SgtPalette.Teal600,
-                trackColor = SgtPalette.Gray200,
-            )
-        }
-        Column(
-            Modifier
-                .background(SgtPalette.Gray0)
-                .navigationBarsPadding()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PrimaryButton(stringResource(R.string.sending_title), {}, Modifier.fillMaxWidth(), loading = true)
-            Text(stringResource(R.string.sending_wait), style = MaterialTheme.typography.bodySmall, color = SgtPalette.Gray600)
         }
     }
 }

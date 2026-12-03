@@ -43,7 +43,7 @@ fun WizardScaffold(
     step: Int,
     steps: Int,
     heading: String,
-    description: String,
+    description: String?,
     actions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
@@ -80,7 +80,9 @@ fun WizardScaffold(
             StepProgress(step, steps)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(heading, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = SgtPalette.Gray600)
+                if (description != null) {
+                    Text(description, style = MaterialTheme.typography.bodyMedium, color = SgtPalette.Gray600)
+                }
             }
             content()
         }
@@ -95,7 +97,7 @@ fun WizardScaffold(
     }
 }
 
-/** "PASO 2 DE 4" and a bar filled that far. */
+/** The current step and the progress through the wizard. */
 @Composable
 fun StepProgress(step: Int, steps: Int, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {

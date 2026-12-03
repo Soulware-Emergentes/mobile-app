@@ -36,36 +36,28 @@
     <string name="sign_in_no_browser">Instale o habilite un navegador para iniciar sesión.</string>
 
     <!-- Home -->
-    <string name="home_greeting_morning">Buen día, %1$s</string>
-    <string name="home_greeting_afternoon">Buenas tardes, %1$s</string>
-    <string name="home_greeting_evening">Buenas noches, %1$s</string>
-    <string name="home_greeting_anonymous">agente</string>
-    <string name="home_subtitle">Continúe su trabajo en campo.</string>
-    <string name="home_new_registration">NUEVO REGISTRO</string>
+    <string name="home_greeting">Hola, %1$s</string>
     <string name="home_register_title">Registrar terreno</string>
-    <string name="home_register_subtitle">Beneficiario, archivo de medición y revisión en el mapa.</string>
-    <string name="home_register_action">Comenzar registro</string>
-    <string name="home_steps_title">Registro en 4 pasos</string>
-    <string name="home_step_1">Valide el documento del beneficiario</string>
-    <string name="home_step_2">Adjunte el archivo de la estación total</string>
-    <string name="home_step_3">Revise el terreno en el mapa</string>
-    <string name="home_step_4">Confirme y registre el terreno</string>
-    <string name="home_connection_title">Trabaje con conexión</string>
-    <string name="home_connection_text">Necesita internet para validar al beneficiario y registrar el terreno.</string>
-    <string name="home_recent_title">Registrados en esta sesión</string>
-    <string name="home_recent_meta">%1$s · %2$d vértices</string>
-    <string name="home_recent_badge">Registrado en sgt</string>
+    <string name="home_browse_map">Consultar terrenos</string>
+    <string name="home_guide_title">Registro en 4 pasos</string>
+    <string name="home_guide_beneficiary">Valide el documento del beneficiario</string>
+    <string name="home_guide_file">Adjunte la medición en TXT o CSV</string>
+    <string name="home_guide_map">Revise la ubicación y los posibles cruces</string>
+    <string name="home_guide_confirm">Confirme los datos y registre el terreno</string>
+    <string name="home_recent_title">Terrenos de esta sesión</string>
+    <string name="home_recent_meta">%1$s · %2$s</string>
+    <string name="home_recent_district">Ubigeo %1$s</string>
+    <string name="home_recent_open_map">Ver terreno en el mapa</string>
     <string name="tab_home">Inicio</string>
     <string name="tab_map">Mapa</string>
-    <string name="account_menu">Cuenta</string>
+    <string name="account_menu">Mi cuenta</string>
     <string name="account_sign_out">Cerrar sesión</string>
-    <string name="account_session_left">Sesión activa por %1$s</string>
 
     <!-- Plot registration wizard -->
     <string name="wizard_title">Nuevo terreno</string>
-    <string name="wizard_step">PASO %1$d DE %2$d</string>
-    <string name="discard_title">¿Descartar el borrador?</string>
-    <string name="discard_text">El terreno aún no se registró en sgt. Si sale ahora, se perderán los datos ingresados.</string>
+    <string name="wizard_step">Paso %1$d de %2$d</string>
+    <string name="discard_title">¿Salir del registro?</string>
+    <string name="discard_text">Si sale, se perderán los datos ingresados en este registro.</string>
     <string name="discard_confirm">Descartar</string>
     <string name="discard_keep">Seguir editando</string>
 
@@ -103,24 +95,23 @@
     <string name="beneficiary_reauthorize_failed">No pudimos confirmar su acceso al padrón. Inténtelo de nuevo.</string>
 
     <!-- Step 2: total station file -->
-    <string name="survey_title">Archivo de estación total</string>
-    <string name="survey_subtitle">Adjunte el archivo exportado de la estación total, con sus puntos en orden PNEZD.</string>
-    <string name="survey_pick_title">Seleccione su archivo</string>
-    <string name="survey_pick_hint">CSV o TXT · Tamaño máximo: 20 MB</string>
+    <string name="survey_title">Archivo de medición</string>
+    <string name="survey_subtitle">Adjunte el archivo exportado por la estación total.</string>
+    <string name="survey_pick_hint">TXT o CSV de hasta 20 MB.</string>
     <string name="survey_pick_action">Elegir archivo</string>
     <string name="survey_change_action">Cambiar archivo</string>
-    <string name="survey_info">Seleccione el archivo original de la estación total. Las coordenadas se leen en UTM, zona %1$s.</string>
+    <string name="survey_info">Use coordenadas UTM de la zona %1$s.</string>
     <string name="survey_reading">Leyendo el archivo…</string>
-    <string name="survey_ready_title">Archivo listo</string>
-    <string name="survey_ready_subtitle">Compruebe los datos del archivo antes de continuar.</string>
-    <string name="survey_file_meta">%1$s · estación total</string>
-    <string name="survey_attached">Archivo leído correctamente</string>
+    <string name="survey_ready_title">Revise la medición</string>
+    <string name="survey_ready_subtitle">Compruebe el área y los vértices antes de ver el mapa.</string>
     <string name="survey_error_title">Revise el archivo</string>
-    <string name="survey_error_subtitle">Elija otro archivo para continuar.</string>
-    <string name="survey_too_large">El archivo supera el límite de 20 MB.</string>
-    <string name="survey_no_points">No encontramos coordenadas en el archivo. Use el archivo exportado de la estación total.</string>
-    <string name="survey_too_few">El archivo tiene %1$d punto(s); el perímetro necesita al menos 3.</string>
-    <string name="survey_unreadable">No pudimos leer el archivo. Elija otro.</string>
+    <string name="survey_too_large">Seleccione un archivo de hasta 20 MB.</string>
+    <string name="survey_no_points">El archivo no contiene coordenadas legibles. Seleccione la exportación de la estación total.</string>
+    <plurals name="survey_too_few">
+        <item quantity="one">El archivo tiene un punto legible. La medición necesita al menos tres.</item>
+        <item quantity="other">El archivo tiene %1$d puntos legibles. La medición necesita al menos tres.</item>
+    </plurals>
+    <string name="survey_unreadable">No pudimos abrir el archivo. Seleccione otro TXT o CSV.</string>
     <string name="survey_area">Área calculada</string>
     <string name="survey_vertices">Vértices</string>
     <string name="survey_zone">Zona UTM</string>
@@ -132,45 +123,49 @@
 
     <!-- Step 3: map review -->
     <string name="map_review_title">Revise el terreno en el mapa</string>
-    <string name="map_review_subtitle">Compruebe la ubicación y la forma. Puede acercar y mover el mapa.</string>
-    <string name="map_checking">Buscando terrenos registrados alrededor…</string>
-    <string name="map_clear_title">Sin cruces aparentes</string>
-    <string name="map_clear_text">El terreno no parece cruzarse con terrenos registrados cercanos. sgt lo confirmará al registrar.</string>
+    <string name="map_review_subtitle">Compruebe la ubicación y el contorno del terreno.</string>
+    <string name="map_checking">Revisando los terrenos cercanos…</string>
+    <string name="map_clear_text">No se detectaron cruces con los terrenos cercanos.</string>
     <string name="map_crossing_title">Posible cruce con terrenos registrados</string>
-    <string name="map_crossing_text">El terreno parece cruzarse con %1$d terreno(s) registrado(s), resaltados en rojo. Puede continuar: sgt decide al registrar.</string>
-    <string name="map_refused_title">sgt rechazó este terreno</string>
-    <string name="map_refused_text">Se superpone con %1$d terreno(s) registrado(s), resaltados en rojo. Cambie el archivo de medición para continuar.</string>
-    <string name="map_check_failed">No pudimos consultar los terrenos registrados alrededor. Puede continuar: sgt validará al registrar.</string>
-    <string name="legend_draft">Terreno nuevo</string>
-    <string name="legend_registered">Registrados</string>
+    <plurals name="map_crossing_text">
+        <item quantity="one">Revise el terreno resaltado en rojo. Puede continuar para revisar los datos.</item>
+        <item quantity="other">Revise los %1$d terrenos resaltados en rojo. Puede continuar para revisar los datos.</item>
+    </plurals>
+    <string name="map_refused_title">Terreno superpuesto</string>
+    <plurals name="map_refused_text">
+        <item quantity="one">La medición se cruza con un terreno registrado. Vuelva al paso del archivo y adjunte otra medición.</item>
+        <item quantity="other">La medición se cruza con %1$d terrenos registrados. Vuelva al paso del archivo y adjunte otra medición.</item>
+    </plurals>
+    <string name="map_check_failed">No pudimos revisar los terrenos cercanos. Se comprobarán al registrar.</string>
+    <string name="legend_draft">Medición</string>
+    <string name="legend_registered">Terrenos registrados</string>
     <string name="legend_crossing">Posible cruce</string>
+    <string name="legend_crossing_confirmed">Cruce confirmado</string>
     <string name="map_recenter">Centrar en el terreno</string>
 
     <!-- Step 4: review and register -->
     <string name="review_title">Revise el registro</string>
-    <string name="review_subtitle">Confirme los datos antes de registrar el terreno en sgt.</string>
+    <string name="review_subtitle">Compruebe el beneficiario y los datos de la medición antes de registrar.</string>
     <string name="review_beneficiary">Beneficiario</string>
     <string name="review_document">Documento</string>
     <string name="review_file">Archivo</string>
     <string name="review_area">Área</string>
     <string name="review_vertices">Vértices</string>
     <string name="review_zone">Zona UTM</string>
-    <string name="review_draft_note">Es un borrador: queda en el teléfono hasta que sgt confirme el registro.</string>
+    <string name="review_crossing_notice">Hay un posible cruce. La superposición se comprobará al registrar.</string>
     <string name="register_action">Registrar terreno</string>
-    <string name="register_failed_offline">Sin conexión. El borrador se conserva: registre otra vez cuando tenga señal.</string>
-    <string name="register_failed_rejected">sgt rechazó el terreno: %1$s</string>
-    <string name="register_failed_rejected_generic">sgt rechazó el terreno. Revise los datos e intente otra vez.</string>
-    <string name="register_failed_not_allowed">Su cuenta no puede registrar terrenos.</string>
-    <string name="register_failed_generic">No pudimos registrar el terreno. El borrador se conserva: intente otra vez.</string>
-    <string name="sending_title">Registrando terreno</string>
-    <string name="sending_text">Estamos enviando el terreno a sgt. Mantenga la aplicación abierta hasta recibir la confirmación.</string>
-    <string name="sending_wait">Espere a que sgt confirme el registro.</string>
+    <string name="register_failed_offline">Revise su conexión a internet y vuelva a pulsar Registrar terreno.</string>
+    <string name="register_failed_rejected">Revise las coordenadas del archivo y los datos del beneficiario antes de intentar el registro otra vez.</string>
+    <string name="register_failed_not_allowed">Su cuenta no puede registrar terrenos. Consulte con su administrador.</string>
+    <string name="register_failed_generic">Intente registrar el terreno otra vez desde esta pantalla.</string>
+    <string name="register_failed_title">Registro sin confirmar</string>
+    <string name="sending_title">Registrando el terreno…</string>
+    <string name="sending_text">Espere en esta pantalla hasta recibir la confirmación.</string>
     <string name="registered_title">Terreno registrado</string>
-    <string name="registered_text">sgt validó el terreno y lo registró a nombre del beneficiario.</string>
+    <string name="registered_text">Ya puede consultar este terreno en el mapa.</string>
     <string name="registered_ubigeo">Ubigeo</string>
     <string name="registered_date">Fecha de registro</string>
-    <string name="registered_status">Registrado en sgt</string>
-    <string name="action_go_home">Volver al inicio</string>
+    <string name="action_finish_registration">Finalizar</string>
     <string name="action_register_another">Registrar otro terreno</string>
 
     <!-- Plots map -->

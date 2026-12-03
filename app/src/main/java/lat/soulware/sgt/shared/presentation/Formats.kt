@@ -33,12 +33,6 @@ object Formats {
         return "$day/$month/$year ${time.take(5)}".trim()
     }
 
-    fun hoursAndMinutes(seconds: Long): String {
-        val hours = seconds / 3600
-        val minutes = (seconds % 3600) / 60
-        return if (hours > 0) "${hours} h ${minutes} min" else "${minutes} min"
-    }
-
     /** The resource naming a kind of document. */
     fun documentTypeName(type: LegalDocumentType): Int = when (type) {
         LegalDocumentType.DNI -> R.string.document_type_dni

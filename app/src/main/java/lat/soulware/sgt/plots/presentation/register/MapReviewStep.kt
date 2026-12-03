@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -99,11 +100,11 @@ fun MapReviewStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel) {
                 }
             }
         }
-        MapLegend(showCrossing = crossedIds.isNotEmpty())
+        MapLegend(showCrossing = crossedIds.isNotEmpty(), crossingConfirmed = state.refusedFor.isNotEmpty())
         when {
             state.refusedFor.isNotEmpty() -> Notice(
                 NoticeTone.ERROR,
-                stringResource(R.string.map_refused_text, state.refusedFor.size),
+                pluralStringResource(R.plurals.map_refused_text, state.refusedFor.size, state.refusedFor.size),
                 title = stringResource(R.string.map_refused_title),
             )
             crossing == CrossingState.Checking || crossing == CrossingState.NotChecked ->
@@ -111,10 +112,10 @@ fun MapReviewStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel) {
             check is CrossingCheck.Failed -> Notice(NoticeTone.WARNING, stringResource(R.string.map_check_failed))
             check is CrossingCheck.Done && check.crosses -> Notice(
                 NoticeTone.WARNING,
-                stringResource(R.string.map_crossing_text, check.crossedIds.size),
+                pluralStringResource(R.plurals.map_crossing_text, check.crossedIds.size, check.crossedIds.size),
                 title = stringResource(R.string.map_crossing_title),
             )
-            else -> Notice(NoticeTone.SUCCESS, stringResource(R.string.map_clear_text), title = stringResource(R.string.map_clear_title))
+            else -> Notice(NoticeTone.SUCCESS, stringResource(R.string.map_clear_text))
         }
     }
 }

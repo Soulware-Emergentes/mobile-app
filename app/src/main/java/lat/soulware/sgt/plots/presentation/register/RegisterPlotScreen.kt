@@ -60,7 +60,7 @@ internal fun RegisterPlotScreen(
         WizardStep.MAP -> MapReviewStep(state, viewModel)
         WizardStep.REVIEW -> ReviewStep(state, viewModel)
         WizardStep.DONE -> state.registered?.let { plot ->
-            RegisteredScreen(plot, onGoHome = onExit, onRegisterAnother = viewModel::startOver)
+            RegisteredScreen(plot, onFinish = onExit, onRegisterAnother = viewModel::startOver)
         }
     }
 
