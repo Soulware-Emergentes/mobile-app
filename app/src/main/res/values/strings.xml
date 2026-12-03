@@ -175,26 +175,23 @@
 
     <!-- Plots map -->
     <string name="plots_map_title">Terrenos registrados</string>
-    <string name="plots_map_zoom_in">Acerque el mapa para ver los terrenos registrados.</string>
-    <string name="plots_map_truncated">Hay más terrenos en esta zona. Acerque el mapa para verlos todos.</string>
-    <string name="plots_map_load_failed">No pudimos cargar los terrenos de esta zona.</string>
+    <string name="plots_map_create">Crear terreno</string>
+    <string name="plots_map_zoom_in">Acercar mapa</string>
+    <string name="plots_map_zoom_out">Alejar mapa</string>
+    <string name="plots_map_truncated">Acerque el mapa para ver más terrenos de esta zona.</string>
+    <string name="plots_map_load_failed">No pudimos cargar los terrenos. Mueva el mapa para intentarlo otra vez.</string>
     <string name="plots_map_loading">Cargando terrenos…</string>
-    <string name="search_label">Documento del titular</string>
+    <string name="search_label">Documento del beneficiario</string>
     <string name="search_action">Buscar terreno</string>
-    <string name="search_not_found">No hay terrenos registrados a nombre de ese documento.</string>
+    <string name="search_not_found">Ese documento no tiene un terreno registrado.</string>
     <string name="search_failed">No pudimos buscar el terreno. Intente otra vez.</string>
-    <string name="preview_action">Ver archivo en el mapa</string>
-    <string name="preview_clear">Quitar archivo</string>
-    <string name="preview_title">Vista previa: %1$s</string>
-    <string name="preview_note">Solo para visualizar: este terreno no se registra.</string>
-    <string name="plot_detail_title">Terreno registrado</string>
-    <string name="plot_owner">Titular</string>
-    <string name="plot_owner_unknown">Sin nombre en el padrón</string>
-    <string name="plot_document">Documento</string>
+    <string name="plot_detail_title">Detalle del terreno</string>
+    <string name="plot_detail_close">Cerrar detalle del terreno</string>
+    <string name="plot_owner">Beneficiario</string>
+    <string name="plot_owner_unknown">Nombre no disponible</string>
     <string name="plot_area">Área</string>
-    <string name="plot_vertices">Vértices</string>
     <string name="plot_ubigeo">Ubigeo</string>
     <string name="plot_zone">Zona UTM</string>
     <string name="plot_registered_at">Fecha de registro</string>
-    <string name="plot_detail_failed">No pudimos cargar el terreno.</string>
+    <string name="plot_detail_failed">No pudimos abrir el detalle. Seleccione el terreno otra vez.</string>
 </resources>

@@ -4,64 +4,86 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import lat.soulware.sgt.beneficiaries.domain.model.LegalDocument
 import lat.soulware.sgt.beneficiaries.domain.model.LegalDocumentType
-import lat.soulware.sgt.plots.application.CheckCrossings
-import lat.soulware.sgt.plots.application.CrossingCheck
-import lat.soulware.sgt.plots.application.LoadStationFile
 import lat.soulware.sgt.plots.application.PlotDetails
 import lat.soulware.sgt.plots.application.PlotLookup
-import lat.soulware.sgt.plots.application.StationFileLoad
 import lat.soulware.sgt.plots.domain.model.BoundingBox
 import lat.soulware.sgt.plots.domain.model.LngLat
 import lat.soulware.sgt.plots.domain.model.PlotFootprint
-import lat.soulware.sgt.plots.domain.model.StationFile
-import lat.soulware.sgt.plots.domain.model.UtmZone
 import lat.soulware.sgt.plots.domain.services.UtmProjection
 import lat.soulware.sgt.shared.domain.Outcome
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * The map of registered plots: to look at, never to change. It loads the plots of the view as the
- * person moves it, shows one's details when tapped or found by its owner's document, and draws a
- * total station file over them without registering anything.
- */
-class PlotsMapViewModel(
-    private val lookup: PlotLookup,
-    private val loadStationFile: LoadStationFile,
-    private val checkCrossings: CheckCrossings,
-) : ViewModel() {
+/** Loads plots by map cell and opens their details when tapped or found by document. */
+class PlotsMapViewModel(private val lookup: PlotLookup) : ViewModel() {
 
     private val state = MutableStateFlow(PlotsMapState())
     val uiState: StateFlow<PlotsMapState> = state.asStateFlow()
 
     private var viewJob: Job? = null
     private var selectionJob: Job? = null
+    private val loadedCells = LoadedPlotCells()
+    private var lastViewport: Pair<BoundingBox, Double>? = null
+    private var lastRegisteredId: String? = null
 
     fun onViewIdle(box: BoundingBox, zoom: Double) {
+        lastViewport = box to zoom
         viewJob?.cancel()
-        if (zoom < MIN_ZOOM) {
-            state.update { it.copy(view = ViewStatus.ZOOM_IN) }
-            return
-        }
-        state.update { it.copy(view = ViewStatus.LOADING) }
+        val cells = cellsAround(box, zoom)
+        val pending = loadedCells.missing(cells)
+        showLoaded(cells, loading = pending.isNotEmpty())
+        if (pending.isEmpty()) return
+
         viewJob = viewModelScope.launch {
-            when (val inView = lookup.inView(box)) {
-                is Outcome.Success -> state.update {
-                    it.copy(plots = inView.value.plots, view = if (inView.value.truncated) ViewStatus.TRUNCATED else ViewStatus.SHOWN)
+            delay(SETTLE_MS)
+            var failed = false
+            for (batch in pending.chunked(PARALLEL_REQUESTS)) {
+                coroutineScope {
+                    batch.forEach { cell ->
+                        launch {
+                            when (val inView = lookup.inView(cell.bounds())) {
+                                is Outcome.Success -> {
+                                    loadedCells.store(cell, inView.value)
+                                    showLoaded(cells, loading = true)
+                                }
+                                is Outcome.Failure -> failed = true
+                            }
+                        }
+                    }
                 }
-                is Outcome.Failure -> state.update { it.copy(view = ViewStatus.FAILED) }
             }
+            showLoaded(cells, loading = false, failed = failed)
         }
+    }
+
+    fun refreshAfterRegistration(plotId: String?) {
+        if (plotId == null || plotId == lastRegisteredId) return
+        lastRegisteredId = plotId
+        loadedCells.clear()
+        lastViewport?.let { (box, zoom) -> onViewIdle(box, zoom) }
+    }
+
+    private fun showLoaded(cells: List<PlotCell>, loading: Boolean, failed: Boolean = false) {
+        val loaded = loadedCells.snapshot(cells)
+        val status = when {
+            failed -> ViewStatus.FAILED
+            loading -> ViewStatus.LOADING
+            loaded.truncated -> ViewStatus.TRUNCATED
+            else -> ViewStatus.SHOWN
+        }
+        state.update { it.copy(plots = loaded.plots, view = status) }
     }
 
     /** Shows a plot's details, and moves the map to it when `focus` is on. */
     fun select(plotId: String, focus: Boolean = false) {
         selectionJob?.cancel()
-        state.update { it.copy(selection = Selection.Loading(plotId)) }
+        state.update { it.copy(selection = Selection.Loading(plotId), focus = null, search = SearchStatus.IDLE) }
         selectionJob = viewModelScope.launch {
             val details = lookup.details(plotId)
             state.update { current ->
@@ -73,7 +95,10 @@ class PlotsMapViewModel(
         }
     }
 
-    fun dismissSelection() = state.update { it.copy(selection = null) }
+    fun dismissSelection() {
+        selectionJob?.cancel()
+        state.update { it.copy(selection = null, focus = null, search = SearchStatus.IDLE) }
+    }
 
     fun onSearchTypeChange(type: LegalDocumentType) = state.update {
         it.copy(searchType = type, searchNumber = it.searchNumber.take(type.maxLength), search = SearchStatus.IDLE)
@@ -88,12 +113,13 @@ class PlotsMapViewModel(
             state.update { it.copy(search = SearchStatus.FORMAT) }
             return
         }
-        state.update { it.copy(search = SearchStatus.SEARCHING) }
+        state.update { it.copy(search = SearchStatus.SEARCHING, selection = null, focus = null) }
         selectionJob?.cancel()
         selectionJob = viewModelScope.launch {
             val found = lookup.ofOwner(document)
             state.update { current ->
-                when (found) {
+                if (current.searchType != document.type || current.searchNumber != document.number) current
+                else when (found) {
                     is Outcome.Success -> found.value
                         ?.let { current.selectedAndFocused(it, focus = true).copy(search = SearchStatus.IDLE) }
                         ?: current.copy(search = SearchStatus.NOT_FOUND)
@@ -102,28 +128,6 @@ class PlotsMapViewModel(
             }
         }
     }
-
-    /** Draws a total station file on the map, against the registered plots around it, registering nothing. */
-    fun preview(reference: String) {
-        state.update { it.copy(preview = PreviewState.Loading, selection = null) }
-        viewModelScope.launch {
-            when (val load = loadStationFile(reference)) {
-                is StationFileLoad.Loaded -> {
-                    val check = checkCrossings(load.file.perimeter, UtmZone.DEFAULT)
-                    state.update {
-                        it.copy(
-                            preview = PreviewState.Shown(load.file, check),
-                            focus = check.ring,
-                            focusRequest = it.focusRequest + 1,
-                        )
-                    }
-                }
-                else -> state.update { it.copy(preview = PreviewState.Rejected(load)) }
-            }
-        }
-    }
-
-    fun clearPreview() = state.update { it.copy(preview = null) }
 
     private fun PlotsMapState.selectedAndFocused(details: PlotDetails, focus: Boolean): PlotsMapState {
         val ring = UtmProjection.ringOf(details.plot.perimeter, details.plot.utmZone)
@@ -135,12 +139,12 @@ class PlotsMapViewModel(
     }
 
     private companion object {
-        /** Below this zoom a view spans too many plots to ask sgt for: the map asks to zoom in. */
-        const val MIN_ZOOM = 12.0
+        const val SETTLE_MS = 250L
+        const val PARALLEL_REQUESTS = 6
     }
 }
 
-enum class ViewStatus { IDLE, ZOOM_IN, LOADING, SHOWN, TRUNCATED, FAILED }
+enum class ViewStatus { IDLE, LOADING, SHOWN, TRUNCATED, FAILED }
 
 enum class SearchStatus { IDLE, FORMAT, SEARCHING, NOT_FOUND, FAILED }
 
@@ -154,12 +158,6 @@ sealed interface Selection {
     data class Failed(override val plotId: String) : Selection
 }
 
-sealed interface PreviewState {
-    data object Loading : PreviewState
-    data class Shown(val file: StationFile, val check: CrossingCheck) : PreviewState
-    data class Rejected(val load: StationFileLoad) : PreviewState
-}
-
 /**
  * @property focus        points the map fits when [focusRequest] changes
  */
@@ -170,18 +168,10 @@ data class PlotsMapState(
     val searchType: LegalDocumentType = LegalDocumentType.DNI,
     val searchNumber: String = "",
     val search: SearchStatus = SearchStatus.IDLE,
-    val preview: PreviewState? = null,
     val focus: List<LngLat>? = null,
     val focusRequest: Int = 0,
 ) {
-    /** The registered plots to draw: those of the view, the one selected, and those around a preview. */
+    /** The selected plot is drawn even when its map cell has yet to load. */
     val drawn: List<PlotFootprint>
-        get() {
-            val selected = (selection as? Selection.Loaded)?.footprint
-            val aroundPreview = ((preview as? PreviewState.Shown)?.check as? CrossingCheck.Done)?.nearby.orEmpty()
-            return (plots + listOfNotNull(selected) + aroundPreview).distinctBy { it.id }
-        }
-
-    val crossedIds: Set<String>
-        get() = ((preview as? PreviewState.Shown)?.check as? CrossingCheck.Done)?.crossedIds.orEmpty()
+        get() = (listOfNotNull((selection as? Selection.Loaded)?.footprint) + plots).distinctBy { it.id }
 }

@@ -114,7 +114,11 @@ fun HomeScreen(onRegisterPlot: () -> Unit, onSignOut: () -> Unit) {
                         tab = HomeTab.MAP
                     },
                 )
-                HomeTab.MAP -> PlotsMapScreen(focusPlotId = mapFocus)
+                HomeTab.MAP -> PlotsMapScreen(
+                    focusPlotId = mapFocus,
+                    latestRegisteredId = state.registered.firstOrNull()?.id,
+                    onRegisterPlot = onRegisterPlot,
+                )
             }
         }
     }
