@@ -21,3 +21,5 @@ signing.properties
 *.pfx
 *.pem
 *.key
+# APKs and bundles Android Studio's signing wizard writes.
+/app/release/
