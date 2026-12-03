@@ -44,6 +44,7 @@ class StaffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
                     .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                 RegistrationResult.Overlapping(overlapped)
             }
+            BENEFICIARY_ALREADY_HAS_PLOT -> RegistrationResult.BeneficiaryAlreadyHasPlot
             else -> RegistrationResult.Failed(refused.reason(envelope))
         }
     } catch (_: SerializationException) {
@@ -106,5 +107,6 @@ class StaffPlotRegistry(private val api: SgtPlotsApi) : PlotRegistry {
         const val OVERLAPPING_PLOT = "error.plots.overlapping-plot"
         const val OVERLAPPING_PLOTS = "overlappingPlots"
         const val BENEFICIARY_HAS_NO_PLOT = "error.plots.beneficiary-holds-no-plot"
+        const val BENEFICIARY_ALREADY_HAS_PLOT = "error.plots.beneficiary-already-holds-plot"
     }
 }

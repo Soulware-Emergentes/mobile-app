@@ -9,6 +9,7 @@ import lat.soulware.sgt.beneficiaries.domain.model.LegalDocumentType
 import lat.soulware.sgt.plots.application.CheckCrossings
 import lat.soulware.sgt.plots.application.CrossingCheck
 import lat.soulware.sgt.plots.application.LoadStationFile
+import lat.soulware.sgt.plots.application.PlotLookup
 import lat.soulware.sgt.plots.application.RegisterPlot
 import lat.soulware.sgt.plots.application.StationFileLoad
 import lat.soulware.sgt.plots.domain.model.NewPlot
@@ -32,6 +33,7 @@ import kotlinx.coroutines.launch
  */
 class RegisterPlotViewModel(
     private val findBeneficiary: FindBeneficiary,
+    private val plotLookup: PlotLookup,
     private val loadStationFile: LoadStationFile,
     private val checkCrossings: CheckCrossings,
     private val registerPlot: RegisterPlot,
@@ -46,12 +48,18 @@ class RegisterPlotViewModel(
 
     // Step 1: the beneficiary
 
-    fun onDocumentTypeChange(type: LegalDocumentType) = state.update {
-        it.copy(documentType = type, documentNumber = it.documentNumber.take(type.maxLength), beneficiary = BeneficiaryCheck.NotChecked, showFormatError = false)
+    fun onDocumentTypeChange(type: LegalDocumentType) {
+        beneficiaryJob?.cancel()
+        state.update {
+            it.copy(documentType = type, documentNumber = it.documentNumber.take(type.maxLength), beneficiary = BeneficiaryCheck.NotChecked, showFormatError = false)
+        }
     }
 
-    fun onDocumentNumberChange(number: String) = state.update {
-        it.copy(documentNumber = number, beneficiary = BeneficiaryCheck.NotChecked, showFormatError = false)
+    fun onDocumentNumberChange(number: String) {
+        beneficiaryJob?.cancel()
+        state.update {
+            it.copy(documentNumber = number, beneficiary = BeneficiaryCheck.NotChecked, showFormatError = false)
+        }
     }
 
     fun validateBeneficiary() {
@@ -64,7 +72,16 @@ class RegisterPlotViewModel(
         state.update { it.copy(beneficiary = BeneficiaryCheck.Checking, showFormatError = false) }
         beneficiaryJob = viewModelScope.launch {
             val check = when (val found = findBeneficiary(document)) {
-                is Outcome.Success -> found.value?.let(BeneficiaryCheck::Found) ?: BeneficiaryCheck.NotFound
+                is Outcome.Success -> found.value?.let { beneficiary ->
+                    when (val owned = plotLookup.hasPlot(document)) {
+                        is Outcome.Success -> if (owned.value) {
+                            BeneficiaryCheck.AlreadyRegistered
+                        } else {
+                            BeneficiaryCheck.Eligible(beneficiary)
+                        }
+                        is Outcome.Failure -> BeneficiaryCheck.PlotRegistryUnavailable
+                    }
+                } ?: BeneficiaryCheck.NotFound
                 is Outcome.Failure -> BeneficiaryCheck.Unavailable(found.reason)
             }
             state.update { if (it.document == document) it.copy(beneficiary = check) else it }
@@ -138,7 +155,7 @@ class RegisterPlotViewModel(
 
     private fun register() {
         val current = state.value
-        val beneficiary = (current.beneficiary as? BeneficiaryCheck.Found)?.beneficiary ?: return
+        val beneficiary = (current.beneficiary as? BeneficiaryCheck.Eligible)?.beneficiary ?: return
         val file = (current.file as? FileState.Loaded)?.file ?: return
         state.update { it.copy(submission = Submission.Sending) }
         viewModelScope.launch {
@@ -152,6 +169,13 @@ class RegisterPlotViewModel(
                         it.copy(submission = Submission.Idle, step = WizardStep.MAP, refusedFor = result.plotIds.toSet())
                     }
                     checkCrossings()
+                }
+                RegistrationResult.BeneficiaryAlreadyHasPlot -> state.update {
+                    it.copy(
+                        beneficiary = BeneficiaryCheck.AlreadyRegistered,
+                        submission = Submission.Idle,
+                        step = WizardStep.BENEFICIARY,
+                    )
                 }
                 is RegistrationResult.Failed -> state.update { it.copy(submission = Submission.Failed(result.reason)) }
             }
@@ -171,13 +195,15 @@ enum class WizardStep(val number: Int) {
     }
 }
 
-/** Whether the beneficiary registry holds the document entered. */
+/** Whether the document belongs to a beneficiary who can register a plot. */
 sealed interface BeneficiaryCheck {
     data object NotChecked : BeneficiaryCheck
     data object Checking : BeneficiaryCheck
-    data class Found(val beneficiary: Beneficiary) : BeneficiaryCheck
+    data class Eligible(val beneficiary: Beneficiary) : BeneficiaryCheck
     data object NotFound : BeneficiaryCheck
+    data object AlreadyRegistered : BeneficiaryCheck
     data class Unavailable(val reason: FailureReason) : BeneficiaryCheck
+    data object PlotRegistryUnavailable : BeneficiaryCheck
 }
 
 sealed interface FileState {
@@ -231,7 +257,7 @@ data class RegisterPlotState(
 
     val canContinue: Boolean
         get() = when (step) {
-            WizardStep.BENEFICIARY -> beneficiary is BeneficiaryCheck.Found
+            WizardStep.BENEFICIARY -> beneficiary is BeneficiaryCheck.Eligible
             WizardStep.SURVEY -> file is FileState.Loaded
             WizardStep.MAP -> crossing is CrossingState.Checked && refusedFor.isEmpty()
             WizardStep.REVIEW -> submission != Submission.Sending

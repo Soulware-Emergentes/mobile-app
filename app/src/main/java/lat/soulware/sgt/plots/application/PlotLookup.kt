@@ -7,6 +7,7 @@ import lat.soulware.sgt.plots.domain.model.PlotsInView
 import lat.soulware.sgt.plots.domain.model.RegisteredPlot
 import lat.soulware.sgt.plots.domain.ports.PlotRegistry
 import lat.soulware.sgt.shared.domain.Outcome
+import lat.soulware.sgt.shared.domain.map
 
 /**
  * Finds registered plots to look at, never to change: by the map's view, by id, or by their owner's
@@ -28,6 +29,10 @@ class PlotLookup(
         is Outcome.Failure -> plot
         is Outcome.Success -> Outcome.Success(plot.value?.let { detailsOf(it) })
     }
+
+    /** Checks ownership for registration without asking the beneficiary registry again. */
+    suspend fun hasPlot(document: LegalDocument): Outcome<Boolean> =
+        registry.ofOwner(document).map { it != null }
 
     private suspend fun detailsOf(plot: RegisteredPlot): PlotDetails {
         // The owner's name is a courtesy: without the registry, the plot still shows.

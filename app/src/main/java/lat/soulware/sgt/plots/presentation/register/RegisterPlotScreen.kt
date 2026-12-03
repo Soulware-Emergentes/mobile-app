@@ -30,7 +30,7 @@ internal fun RegisterPlotScreen(
     onExit: () -> Unit,
 ) {
     val viewModel = appViewModel {
-        RegisterPlotViewModel(it.findBeneficiary, it.loadStationFile, it.checkCrossings, it.registerPlot)
+        RegisterPlotViewModel(it.findBeneficiary, it.plotLookup, it.loadStationFile, it.checkCrossings, it.registerPlot)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }

@@ -45,7 +45,6 @@ fun DocumentInput(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    help: String? = stringResource(R.string.document_number_help),
     error: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -92,7 +91,6 @@ fun DocumentInput(
             placeholder = stringResource(
                 if (type == LegalDocumentType.DNI) R.string.document_number_hint_dni else R.string.document_number_hint_other,
             ),
-            help = help,
             error = error,
             enabled = enabled,
             keyboardOptions = KeyboardOptions(

@@ -34,5 +34,7 @@ sealed interface RegistrationResult {
     /** sgt refused it for sharing ground with registered plots, which it names. */
     data class Overlapping(val plotIds: List<String>) : RegistrationResult
 
+    data object BeneficiaryAlreadyHasPlot : RegistrationResult
+
     data class Failed(val reason: FailureReason) : RegistrationResult
 }

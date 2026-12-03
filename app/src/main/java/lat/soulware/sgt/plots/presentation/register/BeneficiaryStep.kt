@@ -34,7 +34,7 @@ import lat.soulware.sgt.shared.presentation.components.PrimaryButton
 import lat.soulware.sgt.shared.presentation.components.WizardScaffold
 import lat.soulware.sgt.shared.presentation.theme.SgtPalette
 
-/** Step 1: the plot's owner, found by their document in the beneficiary registry. */
+/** Step 1: verifies the owner in the beneficiary registry and checks that they have no plot yet. */
 @Composable
 internal fun BeneficiaryStep(
     state: RegisterPlotState,
@@ -44,7 +44,7 @@ internal fun BeneficiaryStep(
     onBack: () -> Unit,
 ) {
     val check = state.beneficiary
-    val found = check is BeneficiaryCheck.Found
+    val eligible = check is BeneficiaryCheck.Eligible
     val needsAuthorization = (check as? BeneficiaryCheck.Unavailable)?.reason ==
         FailureReason.BeneficiaryAuthorizationRequired
     val busy = check == BeneficiaryCheck.Checking || authorization.busy
@@ -66,24 +66,19 @@ internal fun BeneficiaryStep(
             onTypeChange = viewModel::onDocumentTypeChange,
             onNumberChange = viewModel::onDocumentNumberChange,
             onDone = validate,
-            enabled = !found && !busy,
-            help = stringResource(if (found) R.string.beneficiary_found_help else R.string.document_number_help),
-            error = when {
-                state.showFormatError -> stringResource(formatHelp(state.documentType))
-                check == BeneficiaryCheck.NotFound -> stringResource(R.string.beneficiary_not_found_field)
-                else -> null
-            },
+            enabled = !eligible && !busy,
+            error = if (state.showFormatError) stringResource(formatHelp(state.documentType)) else null,
         )
 
-        if (!found) {
+        if (!eligible) {
             PrimaryButton(
                 text = stringResource(
                     when {
                         authorization.busy -> R.string.beneficiary_reauthorizing
                         check == BeneficiaryCheck.Checking -> R.string.validating
                         needsAuthorization -> R.string.beneficiary_reauthorize
-                        check == BeneficiaryCheck.NotFound -> R.string.validate_again
-                        check is BeneficiaryCheck.Unavailable -> R.string.action_retry
+                        check == BeneficiaryCheck.NotFound || check == BeneficiaryCheck.AlreadyRegistered -> R.string.validate_again
+                        check is BeneficiaryCheck.Unavailable || check == BeneficiaryCheck.PlotRegistryUnavailable -> R.string.action_retry
                         else -> R.string.validate_action
                     },
                 ),
@@ -95,11 +90,21 @@ internal fun BeneficiaryStep(
         }
 
         when (check) {
-            is BeneficiaryCheck.Found -> FoundBeneficiary(check.beneficiary, viewModel::changeDocument)
+            is BeneficiaryCheck.Eligible -> EligibleBeneficiary(check.beneficiary, viewModel::changeDocument)
             BeneficiaryCheck.NotFound -> Notice(
                 NoticeTone.ERROR,
                 stringResource(R.string.beneficiary_not_found_text),
                 title = stringResource(R.string.beneficiary_not_found_title),
+            )
+            BeneficiaryCheck.AlreadyRegistered -> Notice(
+                NoticeTone.WARNING,
+                stringResource(R.string.beneficiary_already_registered_text),
+                title = stringResource(R.string.beneficiary_already_registered_title),
+            )
+            BeneficiaryCheck.PlotRegistryUnavailable -> Notice(
+                NoticeTone.WARNING,
+                stringResource(R.string.beneficiary_plot_check_failed),
+                title = stringResource(R.string.beneficiary_offline_title),
             )
             is BeneficiaryCheck.Unavailable -> Notice(
                 NoticeTone.WARNING,
@@ -120,17 +125,13 @@ internal fun BeneficiaryStep(
                 ),
                 title = stringResource(R.string.beneficiary_offline_title),
             )
-            else -> Notice(
-                NoticeTone.INFO,
-                stringResource(R.string.beneficiary_confirm_text),
-                title = stringResource(R.string.beneficiary_confirm_title),
-            )
+            BeneficiaryCheck.NotChecked, BeneficiaryCheck.Checking -> Unit
         }
     }
 }
 
 @Composable
-private fun FoundBeneficiary(beneficiary: Beneficiary, onChange: () -> Unit) {
+private fun EligibleBeneficiary(beneficiary: Beneficiary, onChange: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

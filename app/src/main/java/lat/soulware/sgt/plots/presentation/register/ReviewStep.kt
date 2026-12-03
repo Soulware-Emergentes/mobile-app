@@ -42,7 +42,7 @@ import lat.soulware.sgt.shared.presentation.theme.SgtPalette
 /** Step 4: the whole draft at a glance, the plot on its map, before it is sent to sgt. */
 @Composable
 fun ReviewStep(state: RegisterPlotState, viewModel: RegisterPlotViewModel) {
-    val beneficiary = (state.beneficiary as? BeneficiaryCheck.Found)?.beneficiary ?: return
+    val beneficiary = (state.beneficiary as? BeneficiaryCheck.Eligible)?.beneficiary ?: return
     val file = state.stationFile ?: return
     val check = (state.crossing as? CrossingState.Checked)?.check
 
