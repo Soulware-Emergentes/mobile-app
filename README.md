@@ -7,7 +7,7 @@ registrados. Kotlin y Jetpack Compose.
 ## Cómo inicia sesión
 
 Android inicia sesión directamente con Staff mediante OpenID Connect y AppAuth. El cliente público
-`sgt-mobile-dev` usa Authorization Code con PKCE. El agente escribe su contraseña en el navegador y
+`sgt-mobile` usa Authorization Code con PKCE. El agente escribe su contraseña en el navegador y
 Staff vuelve a la app por `lat.soulware.sgt:/callback`.
 
 Android pide por separado los tokens de SGT y Beneficiarios. Cada token se envía a su API como
