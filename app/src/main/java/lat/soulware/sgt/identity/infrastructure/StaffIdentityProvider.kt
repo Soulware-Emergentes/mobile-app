@@ -3,6 +3,8 @@ package lat.soulware.sgt.identity.infrastructure
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
+import lat.soulware.sgt.BuildConfig
 import lat.soulware.sgt.identity.application.StaffAuthException
 import lat.soulware.sgt.identity.application.StaffAuthFailure
 import lat.soulware.sgt.identity.application.StaffAuthorization
@@ -65,6 +67,7 @@ internal class StaffIdentityProvider(
     private var discovery: AuthorizationServiceConfiguration? = null
 
     override suspend fun authorizationIntent(resource: StaffResource, silent: Boolean): Intent {
+        authDebug("resource=$resource stage=authorize silent=$silent")
         val request = AuthorizationRequest.Builder(
             configuration(), config.clientId, ResponseTypeValues.CODE, Uri.parse(config.authRedirectUri),
         )
@@ -76,49 +79,63 @@ internal class StaffIdentityProvider(
     }
 
     override suspend fun acceptAuthorization(resource: StaffResource, result: Intent?) {
-        if (result == null) throw StaffAuthException(StaffAuthFailure.CANCELLED)
+        if (result == null) {
+            authDebug("resource=$resource stage=callback result=missing")
+            throw StaffAuthException(StaffAuthFailure.CANCELLED)
+        }
         val response = AuthorizationResponse.fromIntent(result)
-            ?: throw failureFrom(AuthorizationException.fromIntent(result))
+            ?: throw failureFrom("resource=$resource stage=callback", AuthorizationException.fromIntent(result))
         val request = response.request
         if (request.clientId != config.clientId || request.redirectUri.toString() != config.authRedirectUri ||
             config.audience(resource) !in request.scope.orEmpty().split(' ') ||
             !onStaffOrigin(request.configuration.tokenEndpoint)
         ) {
-            throw StaffAuthException(StaffAuthFailure.FAILED)
+            throw invalidResponse(resource, "request_mismatch")
         }
 
-        val tokens = exchange(response)
+        authDebug("resource=$resource stage=callback result=received")
+        val tokens = exchange(resource, response)
+        authDebug("resource=$resource stage=token_exchange result=received")
         withContext(Dispatchers.IO) {
-            val idToken = tokens.idToken ?: throw StaffAuthException(StaffAuthFailure.FAILED)
+            val idToken = tokens.idToken ?: throw invalidResponse(resource, "id_token_missing")
             val id = claims(idToken)
-            val accessToken = tokens.accessToken ?: throw StaffAuthException(StaffAuthFailure.FAILED)
+            val accessToken = tokens.accessToken ?: throw invalidResponse(resource, "access_token_missing")
             val access = claims(accessToken)
             val subject = id.text("sub")
             val audience = config.audience(resource)
-            val expiresAt = access.number("exp")?.times(1_000) ?: throw StaffAuthException(StaffAuthFailure.FAILED)
-            if (subject.isNullOrBlank() || subject != access.text("sub") ||
-                id.text("iss") != issuer || access.text("iss") != issuer ||
-                config.clientId !in id.strings("aud") || access.strings("aud") != setOf(audience) ||
-                access.text("token_use") != "user" || expiresAt <= now()
-            ) {
-                throw StaffAuthException(StaffAuthFailure.FAILED)
+            val expiresAt = access.number("exp")?.times(1_000) ?: throw invalidResponse(resource, "expiration_missing")
+            val problem = when {
+                subject.isNullOrBlank() || subject != access.text("sub") -> "subject_mismatch"
+                id.text("iss") != issuer || access.text("iss") != issuer -> "issuer_mismatch"
+                config.clientId !in id.strings("aud") -> "id_audience_mismatch"
+                access.strings("aud") != setOf(audience) -> "api_audience_mismatch"
+                access.text("token_use") != "user" -> "token_use_mismatch"
+                expiresAt <= now() -> "token_expired"
+                else -> null
             }
+            if (problem != null) throw invalidResponse(resource, problem)
+            val validatedSubject = checkNotNull(subject)
             val roles = access.strings("roles")
-            if (FieldAgent.FIELD_AGENT !in roles) throw StaffAuthException(StaffAuthFailure.DENIED)
+            if (FieldAgent.FIELD_AGENT !in roles) {
+                authDebug("resource=$resource stage=validate result=field_agent_missing")
+                throw StaffAuthException(StaffAuthFailure.DENIED)
+            }
 
             val grant = AccessGrant(accessToken, audience, expiresAt)
             when (resource) {
                 StaffResource.SGT -> sessions.start(
                     StaffSession(
-                        config.issuer.toString(), config.clientId, subject,
+                        config.issuer.toString(), config.clientId, validatedSubject,
                         id.text("name") ?: id.text("preferred_username").orEmpty(), id.text("preferred_username"),
                         roles, idToken, grant,
                     ),
                 )
-                StaffResource.BENEFICIARIES -> if (!sessions.authorizeBeneficiaries(subject, grant)) {
+                StaffResource.BENEFICIARIES -> if (!sessions.authorizeBeneficiaries(validatedSubject, grant)) {
+                    authDebug("resource=$resource stage=session result=subject_mismatch")
                     throw StaffAuthException(StaffAuthFailure.DENIED)
                 }
             }
+            authDebug("resource=$resource stage=session result=stored")
         }
     }
 
@@ -150,16 +167,18 @@ internal class StaffIdentityProvider(
                     it.discoveryDoc?.issuer == issuer && onStaffOrigin(it.authorizationEndpoint) &&
                         onStaffOrigin(it.tokenEndpoint) && onStaffOrigin(it.endSessionEndpoint)
                 }
-                if (valid == null) continuation.resumeWithException(failureFrom(error))
+                if (valid == null) continuation.resumeWithException(failureFrom("stage=discovery", error))
                 else continuation.resume(valid)
             }, connection)
         }.also { discovery = it }
     }
 
-    private suspend fun exchange(response: AuthorizationResponse): TokenResponse =
+    private suspend fun exchange(resource: StaffResource, response: AuthorizationResponse): TokenResponse =
         suspendCancellableCoroutine { continuation ->
             authorization.performTokenRequest(response.createTokenExchangeRequest()) { tokens, error ->
-                if (tokens == null) continuation.resumeWithException(failureFrom(error))
+                if (tokens == null) {
+                    continuation.resumeWithException(failureFrom("resource=$resource stage=token_exchange", error))
+                }
                 else continuation.resume(tokens)
             }
         }
@@ -184,13 +203,31 @@ internal class StaffIdentityProvider(
         else -> emptySet()
     }
 
-    private fun failureFrom(error: AuthorizationException?): StaffAuthException = StaffAuthException(
-        when {
+    private fun invalidResponse(resource: StaffResource, reason: String): StaffAuthException {
+        authDebug("resource=$resource stage=validate result=$reason")
+        return StaffAuthException(StaffAuthFailure.FAILED)
+    }
+
+    private fun failureFrom(step: String, error: AuthorizationException?): StaffAuthException {
+        val oauthError = error?.error?.takeIf { it in oauthErrors } ?: "none"
+        authDebug("$step result=failed oauth=$oauthError type=${error?.type} code=${error?.code}")
+        return StaffAuthException(when {
             error == AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW -> StaffAuthFailure.CANCELLED
             error == AuthorizationException.GeneralErrors.NETWORK_ERROR -> StaffAuthFailure.OFFLINE
             error?.error == "access_denied" -> StaffAuthFailure.DENIED
             else -> StaffAuthFailure.FAILED
-        },
-    )
+        })
+    }
 
+    private fun authDebug(message: String) {
+        if (BuildConfig.DEBUG) Log.d("SgtStaffAuth", message)
+    }
+
+    private companion object {
+        val oauthErrors = setOf(
+            "access_denied", "interaction_required", "invalid_client", "invalid_grant", "invalid_request",
+            "invalid_scope", "login_required", "server_error", "temporarily_unavailable", "unauthorized_client",
+            "unsupported_grant_type", "unsupported_response_type",
+        )
+    }
 }
